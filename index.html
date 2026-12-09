@@ -1,0 +1,1613 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>もしも世界に生まれたら｜人生シミュレーション</title>
+<meta name="description" content="世界の出生数に比例して国・性別・家庭環境が決まる、人生シミュレーションゲーム。国連などの公開統計を参考にした架空のシミュレーションです。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%8D%3C/text%3E%3C/svg%3E">
+<script src="https://cdn.jsdelivr.net/pyodide/v0.28.1/full/pyodide.js"></script>
+<style>
+:root{--bg:#f4f1ea;--card:#fff;--tx:#23201b;--sub:#7a7266;--ac:#2f6f5e;--bd:#e4dfd3;--bad:#b4472f;--good:#2f6f5e}
+@media(prefers-color-scheme:dark){:root{--bg:#171613;--card:#23211d;--tx:#eee9df;--sub:#a59d8e;--ac:#5fb39b;--bd:#37332c;--bad:#e07a62;--good:#6cc2a8}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.55 -apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;
+padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.w{max-width:520px;margin:0 auto;padding:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+h1{font-size:22px;margin:8px 0}h2{font-size:15px;margin:0 0 8px;color:var(--sub);font-weight:600}
+.sub{color:var(--sub);font-size:13px}
+button{font:inherit;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:12px;padding:12px;cursor:pointer;min-height:48px}
+button{touch-action:manipulation}
+button.p{background:var(--ac);color:#fff;border-color:var(--ac);font-weight:700;width:100%}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.grid button.on{border-color:var(--ac);outline:2px solid var(--ac)}
+.row{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:14px}.row b{width:64px;font-weight:600}
+.bar{flex:1;height:10px;background:var(--bd);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac);transition:width .4s}
+.row span{width:28px;text-align:right}
+.big{font-size:34px;font-weight:800}.hd{display:flex;justify-content:space-between;align-items:center}
+ul{list-style:none;margin:0;padding:0}li{padding:6px 0;border-bottom:1px solid var(--bd);font-size:14px}li:last-child{border:0}
+li em{font-style:normal;background:var(--bd);border-radius:8px;padding:1px 7px;margin-right:6px;font-size:12px}
+.good{color:var(--good)}.bad{color:var(--bad)}.hide{display:none}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:14px}.kv div span{color:var(--sub)}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.62);display:flex;align-items:flex-start;justify-content:center;z-index:50}
+#modal.hide{display:none}
+#modal .sheet{background:var(--card);width:100%;max-width:520px;border-radius:0 0 20px 20px;border-bottom:6px solid #e0a030;padding:calc(16px + env(safe-area-inset-top)) 16px 18px;max-height:92vh;overflow:auto;animation:up .25s}
+@keyframes up{from{transform:translateY(-40px);opacity:0}to{transform:none;opacity:1}}
+.tag{display:inline-block;background:#e0a030;color:#2a1c00;font-weight:800;font-size:12px;border-radius:8px;padding:2px 8px}
+.opt{display:block;width:100%;text-align:left;margin-top:10px;padding:14px;border:2px solid var(--bd)}
+.opt b{display:block;font-size:17px}.opt span{display:block;color:var(--sub);font-size:13px;margin-top:4px;line-height:1.5}
+.opt:hover,.opt:active{border-color:var(--ac)}
+.arow{margin:12px 0}.ahd{display:flex;justify-content:space-between;align-items:baseline}.ahd b{font-size:16px}.arow input[type=range]{width:100%;margin:6px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{min-height:36px;padding:6px 10px;font-size:13px}
+.opt:disabled:hover{border-color:var(--bd)}.opt .why{color:var(--bad)}
+.pills{display:flex;flex-wrap:wrap;gap:4px 6px;margin:0 0 8px;padding:0}
+.pills li,.pills li:last-child{border:1px solid var(--bd);border-radius:999px;padding:1px 9px;font-size:12px}
+.pills li em{background:none;padding:0;margin-right:4px;color:var(--sub)}
+.agrid{display:grid;gap:6px}.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:repeat(2,1fr)}
+.agrid button{min-height:46px;padding:6px 4px;font-size:13px;line-height:1.25}
+.agrid button small{display:block;color:var(--sub);font-size:11px}
+.agrid button.sel{border-color:var(--ac);outline:2px solid var(--ac)}.agrid button.off{opacity:.5}
+.spinfo{margin:0 0 8px;padding:0}.spinfo li{font-size:12px;padding:3px 0}
+.adet{margin-top:8px;padding:8px 10px;border:1px solid var(--bd);border-radius:10px;font-size:13px}
+.adet .why{display:block;color:var(--bad);margin-top:2px}.adet button{margin-top:8px;min-height:42px}
+.card{min-width:0;overflow-wrap:anywhere}
+button:disabled{opacity:.45;cursor:not-allowed}
+#title{max-width:520px;margin:0 auto}
+@media(min-width:900px){
+ .w{max-width:1200px;padding:20px}
+ .cols{display:grid;gap:0 16px;align-items:start;grid-template-columns:minmax(0,5fr) minmax(0,6fr);grid-template-rows:repeat(6,auto) 1fr;
+  grid-template-areas:"sp lg" "hd lg" "st lg" "fc lg" "dt lg" "ot lg" "xx lg"}
+ .cols>.card{margin:0 0 16px}
+ #leftcol{grid-area:sp}#hdcard{grid-area:hd}#stcard{grid-area:st}#focusbox{grid-area:fc}#death{grid-area:dt}#otcard{grid-area:ot}
+ #logcard{grid-area:lg;position:sticky;top:16px}
+ #logcard ul{max-height:calc(100vh - 110px);overflow-y:auto;padding-right:6px}
+ #logcard li{font-size:15px}
+ #modal .sheet{max-width:620px}
+}
+@media(min-width:1100px){
+ .w{max-width:1320px}
+ #leftcol{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow-y:auto;overscroll-behavior:contain;padding-right:2px}
+ .cols{grid-template-columns:340px minmax(0,1fr) minmax(0,1fr);
+  grid-template-areas:"sp hd lg" "sp st lg" "sp fc lg" "sp dt lg" "sp ot lg" "sp xx lg"}
+}
+.foot{font-size:11px;color:var(--sub);text-align:center;padding:8px 0 24px}
+</style></head><body><div class="w">
+<div id="title">
+ <div class="card"><h1>🌍 もしも世界に生まれたら</h1>
+ <p>世界の出生数に比例した確率で、国・性別・家庭環境がランダムに決まります。0歳から1年ずつ、あなたの人生を歩みましょう。</p>
+ <button class="p" id="startbtn" onclick="born()" disabled>読み込み中…</button>
+ <div class="sub" id="loading" style="margin-top:8px">ゲームを準備しています（初回は10〜20秒ほどかかることがあります）。</div></div>
+</div>
+<div id="game" class="hide"><div class="cols">
+ <div class="card" id="hdcard"><div class="hd"><div><div class="big"><span id="age"></span><small style="font-size:16px">歳 </small><span id="mon" style="font-size:20px"></span></div>
+ <div style="font-weight:700;font-size:17px" id="pname"></div><div class="sub" id="who"></div><div class="sub" id="cal"></div></div><div style="font-size:44px" id="flag"></div></div>
+ <div class="sub" id="born" style="margin-top:8px"></div></div>
+ <div class="card" id="stcard"><h2>ステータス</h2><div id="stats"></div>
+ <div class="kv" style="margin-top:10px" id="kv"></div></div>
+ <div class="card" id="focusbox"><div id="focuswrap" class="hide"><h2>今年の重点（いつでも変更できます）</h2><div class="grid" id="focus"></div><div style="height:12px"></div></div><h2>時間の流れ（決断の場面では自動で止まります）</h2><div class="grid" id="speed"></div></div>
+ <div id="leftcol">
+ <div class="card hide" id="fmcard"><h2>家族とペット</h2><ul id="fmlist" class="pills"></ul>
+ <div class="agrid g3" id="fmact"></div>
+ <div class="adet hide" id="fmdet"><b id="fmdt"></b><div id="fmdd"></div><span class="why" id="fmdw"></span><button class="p" id="fmrun">実行</button></div>
+ <div class="sub" id="fmmsg" style="margin-top:6px"></div></div>
+ <div class="card hide" id="spendcard"><h2>資産を使う　<span class="sub" id="spmoney"></span> <span class="sub" id="spinfobtn" style="cursor:pointer;text-decoration:underline">ⓘ 説明</span></h2><div class="sub" id="spwealth" style="margin:-4px 0 6px"></div>
+ <ul class="hide spinfo" id="spinfo"></ul>
+ <div class="agrid g2" id="splist"></div>
+ <div class="sub" id="spmsg" style="margin-top:6px"></div></div>
+ </div>
+ <div class="card hide" id="death"><h2>人生の終わり</h2><div id="sum"></div><div style="height:10px"></div>
+ <button class="p" onclick="born()">もう一度生まれる</button></div>
+ <div class="card" id="otcard"><h2>同じ瞬間に生まれた人たち</h2><ul id="others"></ul></div>
+ <div class="card" id="logcard"><h2>人生の記録（新しい順）</h2><ul id="log"></ul></div>
+</div></div>
+<div class="foot">国連などの公開統計を参考にした架空のシミュレーションです。数値は概算・簡略化されており、実際の統計や個人を正確に表すものではありません。ブラウザ上のPythonは Pyodide（MPL-2.0）で動いています。出生数は国連World Population Prospects 2024（2026年推計）に基づき、金額は1ドル=150円で換算した概算です。</div>
+</div>
+<div id="modal" class="hide"><div class="sheet"><span class="tag" id="mtag">⏸ 時間が止まりました｜人生の分かれ道</span>
+<h1 id="mt" style="margin:10px 0 4px"></h1><p id="mb" style="margin:0"></p><div class="sub" id="mctx" style="margin-top:6px"></div>
+<div id="mopts"></div><div class="sub" style="margin-top:12px">※ 確率は、国・家庭環境・あなたのステータスから計算した目安です。</div></div></div>
+<script type="text/x-python" id="game-py">
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+もしも世界に生まれたら — 人生シミュレーション（プロトタイプ）
+
+起動:   python life_sim.py          → ブラウザが開きます (http://127.0.0.1:8000)
+スマホ: python life_sim.py --host 0.0.0.0  → 同じWi-Fi内のスマホから http://<PCのIP>:8000
+
+時間は自動で流れます（1か月ずつ進行。停止・倍速切替あり。決断の場面では自動で止まります）。
+
+※ 出典: 国連などの公開統計を参考にした【架空のシミュレーション】です。
+   数値は概算・簡略化したもので、実在の個人・実際の統計の正確な再現ではありません。
+"""
+import datetime, json, math, random, uuid
+from bisect import bisect_right
+from itertools import accumulate
+
+# ───────────────────────── 重み付き累積抽選 ─────────────────────────
+def weighted_pick(items, weights, rng=random):
+    """累積和(weight配列) + 一様乱数 + 二分探索。等確率抽選は使わない。"""
+    cum = list(accumulate(weights))
+    return items[bisect_right(cum, rng.random() * cum[-1])]
+
+# ───────────────────────── 国別データ（簡易・概算） ─────────────────────────
+# births:年間出生数(百万) e0:平均寿命 imr:乳児死亡率(‰) u5:5歳未満死亡率(‰) sbr:男児出生割合
+# 出生数は国連 World Population Prospects 2024（2026年推計）。それ以外の指標は概算の簡易値。
+# prim/sec/ter:初等就学・中等進学・高等進学の目安 gdp:1人当たりGDP(PPP,USD) dev:発展度(0-1)
+# fam:家庭環境の重み[貧困,低所得,中間,富裕] urban:都市人口割合
+def C(name, flag, births, e0, imr, u5, sbr, prim, sec, ter, gdp, dev, fam, urban):
+    return dict(name=name, flag=flag, births=births, e0=e0, imr=imr, u5=u5, sbr=sbr,
+                prim=prim, sec=sec, ter=ter, gdp=gdp, dev=dev, fam=fam, urban=urban)
+
+COUNTRIES = [
+    C("インド", "🇮🇳", 23.0, 70, 26, 31, .519, .95, .75, .30, 9000, .35, [25, 40, 28, 7], .36),
+    C("中国", "🇨🇳", 9.0, 78, 5, 6, .520, .99, .92, .60, 22000, .60, [8, 30, 50, 12], .65),
+    C("ナイジェリア", "🇳🇬", 7.6, 53, 70, 100, .512, .65, .45, .12, 5900, .15, [40, 35, 20, 5], .54),
+    C("パキスタン", "🇵🇰", 6.9, 67, 52, 63, .513, .70, .45, .12, 6500, .20, [30, 38, 25, 7], .38),
+    C("インドネシア", "🇮🇩", 4.5, 68, 19, 22, .512, .97, .80, .38, 14500, .45, [10, 35, 45, 10], .58),
+    C("エチオピア", "🇪🇹", 4.2, 67, 35, 47, .510, .60, .35, .10, 3000, .10, [45, 35, 16, 4], .23),
+    C("アメリカ", "🇺🇸", 3.6, 78, 5.5, 6.5, .512, .99, .97, .65, 80000, .95, [12, 25, 43, 20], .83),
+    C("バングラデシュ", "🇧🇩", 3.0, 73, 21, 26, .512, .90, .65, .20, 8500, .30, [20, 40, 32, 8], .40),
+    C("ブラジル", "🇧🇷", 2.5, 75, 12, 14, .511, .97, .88, .40, 21000, .60, [15, 35, 38, 12], .87),
+    C("日本", "🇯🇵", 0.73, 84, 1.8, 2.3, .513, 1.0, .99, .65, 52000, 1.0, [5, 20, 60, 15], .92),
+    C("その他の国（世界平均的）", "🌍", 68.0, 71, 25, 32, .515, .90, .70, .30, 17000, .50, [15, 35, 40, 10], .55),
+]
+# ---- 出生数の多い国を追加（出生数50万人超。残りは「その他の国」に集約）----
+WORLD_BIRTHS = 132.503  # 世界の年間出生数（百万人, 国連WPP2024 2026年推計）
+
+def _fam(dev):  # 発展度から家庭環境の重み[貧困,低所得,中間,富裕]を推定
+    p0, p3, p1 = .05 + .42 * (1 - dev) ** 1.5, .04 + .16 * dev ** 1.5, .20 + .20 * (1 - dev)
+    return [p0, p1, max(.05, 1 - p0 - p1 - p3), p3]
+
+def N(name, flag, births, e0, imr, u5, gdp, dev, urban, prim, sec, ter, sbr=.512):
+    return C(name, flag, births, e0, imr, u5, sbr, prim, sec, ter, gdp, dev, _fam(dev), urban)
+
+_OTHER = COUNTRIES.pop()
+_B2026 = {"インド": 22.988, "中国": 8.625, "ナイジェリア": 7.712, "パキスタン": 6.936, "インドネシア": 4.420,
+          "エチオピア": 4.213, "アメリカ": 3.673, "バングラデシュ": 3.408, "ブラジル": 2.493, "日本": 0.746}
+for _c in COUNTRIES:
+    _c["births"] = _B2026[_c["name"]]
+COUNTRIES += [
+    N("コンゴ民主共和国", "🇨🇩", 4.635, 62, 62, 80, 1300, .05, .47, .70, .40, .08),
+    N("タンザニア", "🇹🇿", 2.460, 67, 33, 45, 3800, .12, .38, .85, .35, .05),
+    N("エジプト", "🇪🇬", 2.459, 72, 17, 19, 17000, .45, .43, .96, .80, .35),
+    N("メキシコ", "🇲🇽", 1.989, 75, 12, 14, 23000, .65, .81, .98, .85, .42),
+    N("フィリピン", "🇵🇭", 1.854, 71, 20, 25, 10500, .40, .48, .95, .80, .35),
+    N("ウガンダ", "🇺🇬", 1.747, 68, 32, 42, 2900, .08, .26, .80, .30, .05),
+    N("スーダン", "🇸🇩", 1.694, 66, 40, 53, 3800, .08, .36, .65, .35, .15),
+    N("ケニア", "🇰🇪", 1.558, 67, 30, 40, 6500, .20, .30, .90, .55, .12),
+    N("アフガニスタン", "🇦🇫", 1.521, 66, 45, 55, 2000, .05, .27, .60, .35, .10, .515),
+    N("アンゴラ", "🇦🇴", 1.461, 62, 45, 70, 7500, .15, .68, .75, .35, .10),
+    N("イエメン", "🇾🇪", 1.407, 64, 40, 50, 2500, .05, .40, .70, .45, .10, .513),
+    N("モザンビーク", "🇲🇿", 1.324, 63, 55, 75, 1800, .05, .38, .75, .25, .06),
+    N("ベトナム", "🇻🇳", 1.307, 75, 15, 19, 14500, .55, .39, .98, .85, .35, .52),
+    N("ロシア", "🇷🇺", 1.213, 73, 5, 6, 36000, .80, .75, .99, .95, .75),
+    N("イラク", "🇮🇶", 1.200, 72, 21, 24, 12000, .35, .71, .90, .65, .20),
+    N("南アフリカ", "🇿🇦", 1.168, 66, 27, 32, 15000, .50, .68, .97, .85, .25),
+    N("ニジェール", "🇳🇪", 1.157, 62, 45, 70, 1700, .02, .17, .50, .25, .05),
+    N("イラン", "🇮🇷", 1.102, 77, 12, 14, 17500, .55, .77, .98, .85, .55),
+    N("トルコ", "🇹🇷", 1.046, 78, 8, 9, 38000, .75, .78, .98, .92, .60),
+    N("マダガスカル", "🇲🇬", 1.034, 62, 40, 55, 1700, .03, .40, .70, .30, .05),
+    N("コートジボワール", "🇨🇮", 1.029, 62, 52, 75, 6700, .12, .53, .75, .45, .10),
+    N("マリ", "🇲🇱", 1.005, 60, 55, 90, 2600, .03, .45, .60, .35, .05),
+    N("カメルーン", "🇨🇲", 0.992, 63, 48, 70, 4600, .10, .59, .80, .50, .12),
+    N("チャド", "🇹🇩", 0.910, 55, 65, 100, 1700, .01, .24, .55, .20, .03),
+    N("ガーナ", "🇬🇭", 0.904, 65, 33, 42, 6800, .25, .59, .90, .65, .20),
+    N("ウズベキスタン", "🇺🇿", 0.894, 72, 14, 17, 10500, .40, .51, .97, .90, .20),
+    N("ミャンマー", "🇲🇲", 0.881, 67, 36, 43, 5500, .15, .32, .90, .60, .15),
+    N("ソマリア", "🇸🇴", 0.836, 58, 70, 110, 1300, .01, .47, .30, .15, .03),
+    N("アルジェリア", "🇩🇿", 0.832, 77, 19, 22, 15000, .45, .75, .97, .85, .35),
+    N("ブルキナファソ", "🇧🇫", 0.748, 61, 50, 80, 2700, .03, .32, .65, .30, .06),
+    N("ザンビア", "🇿🇲", 0.721, 65, 40, 58, 3900, .10, .46, .85, .45, .05),
+    N("マラウイ", "🇲🇼", 0.692, 66, 35, 50, 1700, .05, .18, .85, .25, .02),
+    N("ドイツ", "🇩🇪", 0.690, 81, 3.2, 3.8, 68000, .95, .78, 1.0, .98, .70),
+    N("コロンビア", "🇨🇴", 0.685, 77, 12, 14, 21000, .55, .82, .97, .85, .55),
+    N("イギリス", "🇬🇧", 0.678, 81, 3.7, 4.4, 56000, .95, .84, 1.0, .98, .60),
+    N("フランス", "🇫🇷", 0.634, 83, 3.5, 4.1, 58000, .95, .82, 1.0, .97, .65),
+    N("シリア", "🇸🇾", 0.625, 72, 18, 21, 3000, .10, .58, .80, .50, .15),
+    N("モロッコ", "🇲🇦", 0.614, 75, 17, 20, 11500, .40, .66, .98, .75, .40),
+    N("サウジアラビア", "🇸🇦", 0.568, 78, 6, 7, 70000, .85, .85, .99, .95, .70),
+    N("タイ", "🇹🇭", 0.566, 78, 7, 8, 24000, .65, .53, .98, .85, .50),
+    N("セネガル", "🇸🇳", 0.555, 69, 30, 38, 4800, .15, .49, .75, .45, .12),
+    N("ネパール", "🇳🇵", 0.542, 71, 25, 30, 5300, .20, .22, .95, .70, .15),
+    N("ペルー", "🇵🇪", 0.533, 74, 11, 13, 15500, .50, .79, .96, .85, .55),
+    N("アルゼンチン", "🇦🇷", 0.510, 77, 8, 10, 28000, .70, .92, .99, .90, .60),
+    N("ジンバブエ", "🇿🇼", 0.505, 62, 35, 48, 3700, .10, .33, .90, .50, .08),
+]
+_OTHER["name"] = "その他の国（出生数の少ない国々）"
+_OTHER["births"] = max(1.0, WORLD_BIRTHS - sum(c["births"] for c in COUNTRIES))
+COUNTRIES.append(_OTHER)
+TOTAL_BIRTHS = sum(c["births"] for c in COUNTRIES)
+YEN_PER_USD = 150  # 表示用の概算換算レート（1ドル=150円）。変更可
+TIER = ["貧困層", "低所得層", "中間層", "富裕層"]
+EDU = ["学校に通えていない", "小・中学校まで", "高校卒", "大学等卒"]
+SCHOOL = {"primary": "小学校", "secondary": "中学校", "highschool": "高校", "tertiary": "大学等", "graduate": "大学院"}
+JOBS = ["農業・日雇い労働", "工場・サービス業", "事務・技能職", "専門職・管理職"]
+WEALTH_M = [0.5, 0.8, 1.2, 2.6]
+EDU_M = [0.55, 0.75, 1.0, 1.8]
+TIER_DEATH = [1.3, 1.1, 1.0, 0.85]
+
+# ───────────────────────── 死亡モデル ─────────────────────────
+def base_q(c, age):
+    """年間死亡確率（国ごとの係数kを平均寿命に合わせて較正）"""
+    if age == 0:
+        return c["imr"] / 1000
+    if age < 5:
+        return max(0.0004, (c["u5"] - c["imr"]) / 4000)
+    return min(0.99, c["k"] * (0.0002 + 0.00003 * math.exp(0.09 * age)))
+
+def _life_exp(c):
+    s, e = 1.0, 0.0
+    for age in range(121):
+        q = base_q(c, age)
+        e += s * (1 - q / 2)
+        s *= 1 - q
+    return e
+
+for _c in COUNTRIES:  # 二分探索で平均寿命に較正
+    lo, hi = 0.02, 40.0
+    for _ in range(50):
+        _c["k"] = (lo + hi) / 2
+        lo, hi = (_c["k"], hi) if _life_exp(_c) > _c["e0"] else (lo, _c["k"])
+
+def mortality(c, age, sex, health, tier):
+    q = base_q(c, age) * (1.12 if sex == "M" else 0.88) * TIER_DEATH[tier]
+    if age >= 1:
+        q *= min(4.0, max(0.35, 2 ** ((50 - health) / 35)))
+    return min(0.95, q)
+
+CAUSES = {  # (原因, 低所得国の重み, 高所得国の重み)
+    "child": (["新生児・周産期の合併症", "下痢性疾患", "マラリア", "肺炎などの呼吸器感染症", "栄養失調", "先天性異常", "事故"],
+              [25, 20, 14, 20, 15, 3, 3], [35, 1, 0, 10, 0, 42, 12]),
+    "young": (["交通事故", "結核・HIV等の感染症", "マラリア", "暴力・紛争", "自殺", "がん", "心疾患", "妊娠・出産関連", "その他の事故"],
+              [14, 24, 14, 12, 5, 6, 6, 8, 11], [18, 3, 0, 10, 22, 15, 10, 0, 22]),
+    "mid": (["心疾患", "脳卒中", "がん", "慢性呼吸器疾患", "糖尿病", "感染症", "事故・外傷"],
+            [20, 12, 10, 8, 6, 32, 12], [24, 8, 33, 7, 6, 3, 19]),
+    "old": (["心疾患", "脳卒中", "がん", "認知症", "肺炎・呼吸器疾患", "老衰", "感染症"],
+            [26, 16, 10, 4, 16, 16, 12], [22, 10, 22, 12, 14, 17, 3]),
+}
+
+def death_cause(c, age, sex, rng=random):
+    band = "child" if age < 5 else "young" if age < 40 else "mid" if age < 65 else "old"
+    names, low, high = CAUSES[band]
+    w = [l * (1 - c["dev"]) + h * c["dev"] for l, h in zip(low, high)]
+    w = [0 if (sex == "M" and n == "妊娠・出産関連") else x for n, x in zip(names, w)]
+    return weighted_pick(names, w, rng)
+
+# ───────────────────────── 人物生成 ─────────────────────────
+# ───────────────────────── 名前（国・性別に合わせて生成）─────────────────────────
+# order: "F"=姓が先（日本・中国・ベトナム）／"G"=名が先。s が空の文化は名のみ。架空のシミュレーション用の簡易リスト。
+def _N(order, m, f, s=""):
+    return dict(order=order, m=m.split(), f=f.split(), s=s.split())
+
+NAMES = {
+    "ja": _N("F", "太郎 健太 翔太 大輔 拓也 蓮 悠真 陽斗", "花子 美咲 陽菜 結衣 さくら 愛 葵 真央", "佐藤 鈴木 高橋 田中 伊藤 渡辺 山本 中村 小林 加藤"),
+    "zh": _N("F", "偉 強 磊 浩 軍 明 宇 凱", "芳 敏 静 麗 婷 雪 琳 欣", "王 李 張 劉 陳 楊 黄 趙 呉 周"),
+    "hi": _N("G", "アミット ラジェシュ ラフル ヴィジャイ アルジュン スレシュ", "プリヤ アンジャリ ネハ スニタ ディヴィヤ ラクシュミ", "シャルマ ヴェルマ グプタ シン クマール ヤダブ"),
+    "ta": _N("G", "カルティク ムルガン ラヴィ スブラマニ アラヴィンド ヴェンカット", "ラクシュミ メーナ カヴィヤ アナンヤ ディーパ ヴァニ", "ナイル アイヤル レディ ピライ クリシュナン ラオ"),
+    "bn": _N("G", "ラヒム カリム ファルク ショフィクル ハサン タンヴィル", "ファティマ ルナ ショミ ナスリン ラビア ジャスミン", "ホサイン ラーマン アハメド イスラム ミア チョウドゥリ"),
+    "ur": _N("G", "ムハンマド アリ ハサン ウスマン ビラル ファイサル", "アイシャ ファティマ ザイナブ サナ ハディア マリアム", "カーン アハメド マリク シェイク チョードリー フセイン"),
+    "id": _N("G", "アグス ブディ ドニ リザル アンディ ウィラ", "シティ ディアン スリ ウィダ ラトナ ファトマ", "サントソ プラセティヨ ウィジャヤ ハルト クスマ ラハユ"),
+    "ar": _N("G", "ムハンマド アフマド オマル ハッサン ユースフ カリム", "ファーティマ アーイシャ マリアム ライラ ヌール サラ", "ハッサン イブラヒム サイード マフムード ナジャール ハリール"),
+    "fa": _N("G", "レザー アリ ホセイン マフムード ダリウシュ カーヴェ", "ファテメ ザフラ マルヤム ナーズ レイラ シーリン", "アフマディ ホセイニ ラヒミ モハンマディ カリミ ザンド"),
+    "tr": _N("G", "メフメト ムスタファ アフメト エムレ ブラク カアン", "ズェイネプ エスラ ヤスミン エリフ セダ デニズ", "ヤルマズ カヤ デミル チェリク シャヒン オズトゥルク"),
+    "uz": _N("G", "ジャスール アジズ ボブル ラフモン ティムール シャフボズ", "ディルノザ グルノラ マリカ ナルギザ シャフノザ ズルフィヤ", "カリモフ ユスポフ アブドゥラエフ ラヒモフ ヌルマトフ ソリエフ"),
+    "vi": _N("F", "ミン フン ドゥック タイン クアン ビン", "フオン リン ハー マイ ランアイン トゥイ", "グエン チャン レ ファム ホアン ヴー"),
+    "th": _N("G", "ソムチャイ ウィチャイ プラチャ アナン ソムポン カンチャイ", "ソムチット マリー ピヤ ナリン スダ ワラポーン", "スリワン ウォンサ ジャイディー ブンマ サエタン ポンパイ"),
+    "my": _N("G", "ココ ミンアウン ゾーミン アウンミン ティンウー チョーミン", "ミンミン ティダ ヌヌ エーミン キンサン ハンニ"),
+    "ph": _N("G", "ホセ マーク ジョン ミゲル ケネス ジェイソン", "マリア アンジェリカ ジャスミン キャサリン ロレーヌ マーガレット", "サントス レイエス クルス ガルシア ラミレス ディゾン"),
+    "ne": _N("G", "ラム サンジャイ ビカシュ スレシュ プラカシュ ラジェシュ", "シータ ギータ サビタ アニタ サリタ ラクシュミ", "シュレスタ タパ ライ グルン シャルマ マガル"),
+    "ru": _N("G", "アレクサンドル ドミトリー イワン セルゲイ アンドレイ ニコライ", "エカテリーナ オリガ アンナ ナタリア マリア タチアナ", "イワノフ スミルノフ ソコロフ ペトロフ ヴォルコフ コズロフ"),
+    "de": _N("G", "ハンス ルーカス フェリックス マクシミリアン ヨナス ティム", "ゾフィー アンナ レア ハンナ ミア ルイーゼ", "ミュラー シュミット シュナイダー フィッシャー ヴェーバー マイヤー"),
+    "en": _N("G", "ジェームズ ジョン マイケル デイビッド ウィリアム ダニエル", "メアリー エマ オリビア ソフィア サラ ジェシカ", "スミス ジョンソン ウィリアムズ ブラウン ジョーンズ ミラー"),
+    "fr": _N("G", "ルイ ジュール ガブリエル ラファエル アルチュール ポール", "エマ ルイーズ アリス ジャド ロール カミーユ", "マルタン ベルナール デュボワ トマ ロベール リシャール"),
+    "es": _N("G", "ホセ ルイス カルロス ミゲル フアン アレハンドロ", "マリア カルメン ルシア ソフィア ガブリエラ バレンティナ", "ガルシア ロドリゲス ヘルナンデス ロペス マルティネス ゴンサレス"),
+    "pt": _N("G", "ジョアン ペドロ ルーカス ガブリエル マテウス ロドリゴ", "マリア アナ ジュリア ベアトリス ラリッサ フェルナンダ", "シルバ サントス オリベイラ ソウザ ペレイラ コスタ"),
+    "ng": _N("G", "チディ エメカ オルワセグン イブラヒム ババトゥンデ ンナムディ", "アデ ンゴジ チオマ アミナ ブキ ンケム", "オカフォー アデバヨ ムハンマドゥ エゼ バンコレ イグウェ"),
+    "et": _N("G", "ダワ テスファイエ ハイレ ベケレ ミキアス ゲブレ", "ティギスト メセレト ゼナシュ ブルク ハンナ セナイト", "タデッセ アベベ カッサ ウォルデ デメケ アセファ"),
+    "sw": _N("G", "ジュマ ハッサニ オマリ ジョセフ ピーター ムワンギ", "アミナ ハリマ ネマ グレース ワンジク ズリ", "カマウ オティエノ ムシ ムワンバ ワンジル ンジョロゲ"),
+    "ug": _N("G", "ムガビ ケネス ダニエル ブライアン ムサ ジョセフ", "ナンシー ジュディス グレース アイーシャ ナンテゲ ノラ", "カトゥンバ ムカサ オチェン ワイスワ ムグイラ セクウォ"),
+    "cd": _N("G", "ジョセフ パトリス ジャン ガストン ウジェーヌ オリビエ", "マリー ジョセ ベアトリス ソランジュ グレース ミレイユ", "ムトンボ ンゴイ カサイ ミシャ ムウェンゲ ルクンドゥ"),
+    "ak": _N("G", "コフィ クワメ クワク ヤウ コジョ クウェク", "アクア アバ アドゥア エフア アマ アフア", "ムンサー アッパウ ボアテング アサンテ メンサー オウス"),
+    "fw": _N("G", "ママドゥ イブラヒマ ウスマン アブドゥ モディボ セク", "ファトゥ アミナタ アワ ファンタ マリアム ハジャ", "トラオレ ディアロ サンガレ クリバリ ウエドラオゴ ンディアイ"),
+    "sa": _N("G", "テンバ シフィウェ ムランベニ タパイワ テンダイ ブレリ", "ノムサ ブシシウェ ネオ チパ ターフィ ンコシ", "ンドロヴ ドラミニ ムトゥ ムタンダ バンダ ンコモ"),
+    "lu": _N("G", "ジョアキン アントニオ マヌエル ドミンゴス ファウスト ジョゼ", "マリア イザベル ルシア ファティマ アナ ジョアナ", "シルバ ドスサントス ペレイラ ジョアキン ニャンゴ マチェル"),
+    "so": _N("G", "ムハンマド アブディ ハッサン アリ ユスフ ファラ", "ハリマ ファドゥモ アムナ ハワ サハル イスラ", "ハッサン ヌール ユスフ アブディ オスマン ファラ"),
+    "mg": _N("G", "アンドリー ミアリ ファノ ヘリナンドロ ラコトゾ ソロ", "ボアハンギ ハシナ ミハジャ ヌリナ ララ ソアニリナ", "ラコトマララ ラザフィンドラコト ランドリアナ ラベマナンジャラ ラソアマナナ ラジャオナリソン"),
+}
+GROUP_OF = {
+    "日本": "ja", "中国": "zh", "インド": ["hi", "hi", "hi", "ta", "bn"], "バングラデシュ": "bn", "パキスタン": "ur", "インドネシア": "id",
+    "エジプト": "ar", "イラク": "ar", "サウジアラビア": "ar", "イエメン": "ar", "シリア": "ar", "アルジェリア": "ar", "モロッコ": "ar", "スーダン": "ar",
+    "イラン": "fa", "アフガニスタン": "fa", "トルコ": "tr", "ウズベキスタン": "uz", "ベトナム": "vi", "タイ": "th", "ミャンマー": "my",
+    "フィリピン": "ph", "ネパール": "ne", "ロシア": "ru", "ドイツ": "de", "アメリカ": "en", "イギリス": "en", "フランス": "fr",
+    "メキシコ": "es", "コロンビア": "es", "ペルー": "es", "アルゼンチン": "es", "ブラジル": "pt", "ナイジェリア": "ng", "エチオピア": "et",
+    "タンザニア": "sw", "ケニア": "sw", "ウガンダ": "ug", "コンゴ民主共和国": "cd", "ガーナ": "ak",
+    "マリ": "fw", "ニジェール": "fw", "ブルキナファソ": "fw", "セネガル": "fw", "コートジボワール": "fw", "カメルーン": "fw", "チャド": "fw",
+    "南アフリカ": "sa", "ジンバブエ": "sa", "ザンビア": "sa", "マラウイ": "sa", "モザンビーク": "lu", "アンゴラ": "lu", "ソマリア": "so", "マダガスカル": "mg",
+}
+
+def pick_group(ci):
+    grp = GROUP_OF.get(COUNTRIES[ci]["name"])
+    if grp is None:  # 「その他の国」は世界各地の名前から
+        return random.choice(list(NAMES))
+    return random.choice(grp) if isinstance(grp, list) else grp
+
+def full_name(grp, given, sn):
+    if not sn:
+        return given
+    return f"{sn} {given}" if NAMES[grp]["order"] == "F" else f"{given}・{sn}"
+
+def make_name(grp, sex, surname=None):
+    """(名, 姓, フルネーム)。surnameを渡すと家族として同じ姓にする"""
+    G = NAMES[grp]
+    given = random.choice(G["m"] if sex == "M" else G["f"])
+    sn = surname if surname is not None else (random.choice(G["s"]) if G["s"] else "")
+    return given, sn, full_name(grp, given, sn)
+
+def new_person(rng=random):
+    ci = weighted_pick(list(range(len(COUNTRIES))), [c["births"] for c in COUNTRIES], rng)  # ← 出生数の重み付き抽選
+    c = COUNTRIES[ci]
+    sex = "M" if rng.random() < c["sbr"] else "F"
+    tier = weighted_pick([0, 1, 2, 3], c["fam"], rng)
+    urban = rng.random() < c["urban"]
+    return ci, sex, tier, urban
+
+def simulate_other(ci, sex, tier, rng=random):
+    """同時に生まれた他人の人生を簡易シミュレーション"""
+    c = COUNTRIES[ci]
+    base = rng.gauss(60, 10)
+    for age in range(121):
+        h = max(5, base - max(0, age - 45) * 0.5)
+        if rng.random() < mortality(c, age, sex, h, tier):
+            return age, death_cause(c, age, sex, rng)
+    return 120, "老衰"
+
+# ───────────────────────── イベント ─────────────────────────
+# (開始年齢, 終了年齢, 低発展国での確率, 高発展国での確率, 文, 効果) 効果: h健康 p幸福 k知識 r人間関係 m収入比
+EVENTS = [
+    (0, 5, .18, .04, "重い感染症にかかったが、なんとか回復した", dict(h=-12)),
+    (0, 5, .12, .01, "栄養不足で成長が遅れた", dict(h=-8, k=-2)),
+    (0, 5, .08, .15, "家族に囲まれた穏やかな日々を過ごした", dict(p=5, r=3)),
+    (6, 17, .10, .12, "親友ができた", dict(r=8, p=4)),
+    (6, 17, .10, .05, "いじめや仲違いを経験した", dict(p=-8, r=-4)),
+    (6, 17, .15, .02, "家計を助けるため家の手伝いに追われた", dict(k=-2, p=-3)),
+    (6, 17, .06, .10, "熱中できる習い事・部活に出会った", dict(k=3, p=5, h=3)),
+    (6, 17, .08, .02, "地域の紛争・災害で生活が乱れた", dict(p=-8, h=-5)),
+    (18, 39, .08, .10, "素敵な出会いがあった", dict(r=8, p=6)),
+    (18, 39, .12, .05, "失業・収入の途絶を経験した", dict(m=-0.25, p=-6)),
+    (18, 39, .07, .05, "大きな事故や病気に見舞われた", dict(h=-15)),
+    (18, 39, .05, .08, "昇進・収入アップのチャンスをつかんだ", dict(m=0.3, p=4)),
+    (40, 64, .10, .10, "生活習慣病が見つかった", dict(h=-12)),
+    (40, 64, .10, .06, "親しい人との別れがあった", dict(r=-6, p=-8)),
+    (40, 64, .10, .12, "仕事で大きな成果を上げた", dict(p=5, m=0.3)),
+    (65, 120, .15, .15, "孫や地域の人々との温かい交流があった", dict(p=6, r=5)),
+    (65, 120, .15, .10, "転倒して入院した", dict(h=-12)),
+    (65, 120, .10, .08, "旧友の訃報が届いた", dict(r=-5, p=-5)),
+    (0, 120, .03, .015, "自然災害に遭った", dict(h=-8, m=-0.3, p=-5)),
+]
+
+FOCUS = ["study", "body", "social", "work", "rest"]
+GAMES = {}
+
+def clamp(v, lo=0, hi=100):
+    return max(lo, min(hi, v))
+
+def gain_scale(a):
+    """能力値の伸びやすさ。12歳までは1.0、その後は年齢とともに下がり、約80歳以降は0.2"""
+    return 1.0 if a <= 12 else max(.2, 1.0 - (a - 12) * .0115)
+
+def gain(base, a):
+    """能力値の上昇量（プラスの効果のみ）：年齢で逓減し、毎回ばらつく。
+    ばらつき = 正規乱数(平均1, 標準偏差0.55) に加え、7%で絶好調(×2)、7%でスランプ(×0.25)"""
+    if base <= 0:
+        return base
+    r = max(0.0, random.gauss(1.0, .55))
+    u = random.random()
+    if u < .07:
+        r *= 2.0
+    elif u < .14:
+        r *= .25
+    return base * gain_scale(a) * r
+
+def log(g, age, text, kind="info"):
+    g["log"].append({"age": age, "month": g["month"], "text": text, "kind": kind})
+
+def age_curve(a):
+    return .25 if a < 20 else .55 if a < 25 else .9 if a < 35 else 1.2 if a < 55 else 1.0 if a < 65 else .5
+
+# ───────────────────────── ゲーム進行 ─────────────────────────
+def new_game():
+    ci, sex, tier, urban = new_person()
+    c = COUNTRIES[ci]
+    others = []
+    for _ in range(5):  # 同じ瞬間に生まれた人たち
+        oci, osex, otier, _u = new_person()
+        d, cause = simulate_other(oci, osex, otier)
+        others.append(dict(ci=oci, sex=osex, tier=otier, death=d, cause=cause, name=make_name(pick_group(oci), osex)[2]))
+    g = dict(id=uuid.uuid4().hex, ci=ci, sex=sex, tier=tier, urban=urban, age=0, alive=True,
+             health=clamp(65 + (c["dev"] - .5) * 20 - (2 - min(tier, 2)) * 2 + random.gauss(0, 6)),
+             happy=55.0, know=5.0, rel=clamp(50 + random.gauss(0, 8)), money=0.0, income=0.0,
+             edu=0, school=None, married=False, retired=False, kids=[], grand=[], pets=[], due=0, twins=False, child_cd=0, adopt_cd=0, spouse=None, boost=1.0,
+             cd={}, focus='rest', focus_age=-1, short=0.0, longs=[], invest_ready=False, last_base=0.0, invest_cd=0, invest_auto=0, hs_eligible=False, univ_eligible=False, grad=False, grad_offer=False, partner=None, married_age=0, career='default', level=0, abroad=None, econ_gdp=None, reviews=[], career_set=False, marriage_asked=False, child_asked=False,
+             retire_asked=False, pending=None, log=[], others=others, death=None,
+             month=0, ev_month=random.randrange(12), year_done=False,
+             start=datetime.date.today().year * 12 + datetime.date.today().month - 1)
+    grp = pick_group(ci)
+    _given, sn, full = make_name(grp, sex)
+    g.update(group=grp, name=full, surname=sn, parents=(make_name(grp, "M", sn)[2], make_name(grp, "F", sn)[2]))
+    share = c["births"] / TOTAL_BIRTHS * 100
+    g["born_text"] = (f"世界の出生のうち約{share:.1f}%（重み付き抽選）の確率で、"
+                      f"{c['flag']} {c['name']}の{'都市' if urban else '農村'}に生まれました。")
+    log(g, 0, f"{full}（{'男' if sex == 'M' else '女'}）として、{c['name']}の{TIER[tier]}の家庭に誕生。父は{g['parents'][0]}、母は{g['parents'][1]}。", "good")
+    return g
+
+# 職業: lo/hi=選べる学歴の範囲 m=収入倍率 vol=収入のブレ h/p/r=毎年の健康・幸福・人間関係への影響
+#       promo=昇進率 layoff=収入激減リスク base=就職しやすさ formal=正規雇用市場に依存
+CAREERS = {
+    "default": dict(name="働き手", icon="", lo=0, hi=3, m=1.0, vol=.3, h=0, p=0, r=0, promo=0, layoff=0, base=1, formal=False, opt=False, txt=""),
+    "farm": dict(name="農業・家業", icon="🌾", lo=0, hi=2, m=.7, vol=.35, h=-.15, p=.5, r=.3, promo=.05, layoff=.06, base=.95, formal=False,
+                 txt="家と土地を継ぐ。天候や相場に左右されるが、家族や地域とのつながりは強い。"),
+    "labor": dict(name="工場・サービス業", icon="🏭", lo=0, hi=2, m=.9, vol=.2, h=-.3, p=-.3, r=0, promo=.06, layoff=.08, base=.9, formal=False,
+                  txt="すぐに働ける。体力勝負で、昇進の道は限られる。"),
+    "craft": dict(name="職人・技能職", icon="🔧", lo=1, hi=2, m=1.05, vol=.2, h=-.2, p=.5, r=.2, promo=.10, layoff=.04, base=.7, formal=False,
+                  txt="技を磨くほど収入が伸びる。親方や師匠に認められる必要がある。"),
+    "office": dict(name="事務・会社員", icon="🏢", lo=2, hi=3, m=1.2, vol=.15, h=-.1, p=0, r=0, promo=.14, layoff=.05, base=.6, formal=True,
+                   txt="安定した収入と昇進の道がある。残業で疲れがたまることも。"),
+    "public": dict(name="公務員・教員", icon="🏛", lo=2, hi=3, m=1.0, vol=.05, h=0, p=.5, r=.3, promo=.08, layoff=.005, base=.25, formal=True,
+                   txt="解雇の心配がほぼない。ただし採用は狭き門。"),
+    "prof": dict(name="専門職（医療・法律・技術）", icon="🩺", lo=3, hi=3, m=2.0, vol=.25, h=-.3, p=.3, r=-.3, promo=.12, layoff=.03, base=.55, formal=True,
+                 txt="収入は最大級。長時間労働で健康と人間関係を削りやすい。"),
+    "startup": dict(name="起業", icon="🚀", lo=0, hi=3, m=1.0, vol=.55, h=-.35, p=.2, r=-.3, promo=0, layoff=0, base=0, formal=False,
+                    txt="成功すれば収入が約1.8倍、失敗すれば約25%減る。見込みは知識と家庭環境で変わる。"),
+    "abroad": dict(name="海外で働く", icon="✈️", lo=0, hi=3, m=1.0, vol=.25, h=-.2, p=-.2, r=-1.0, promo=.08, layoff=.05, base=0, formal=False,
+                   txt="成功すると、豊かな国（渡航先は成功時に抽選）の水準で稼げ、仕送りで資産も増える。家族と離れ、人間関係が薄れやすい。"),
+}
+LV = ["", "中堅", "ベテラン", "リーダー", "幹部"]
+
+def edu_mult(g):
+    return EDU_M[g["edu"]] * (1.2 if g["grad"] else 1)
+
+def job_name(g):
+    k = g["career"]
+    if k == "default":
+        return JOBS[g["edu"]]
+    nm = CAREERS[k]["name"]
+    if k == "startup":
+        return "起業家（成功）" if g["boost"] > 1.1 else "起業家（苦戦中）"
+    if k == "abroad":
+        nm = f"海外就労（{g['abroad']}）"
+    return nm + ("" if g["level"] == 0 else f"・{LV[g['level']]}")
+
+def abroad_dest(g):
+    c = COUNTRIES[g["ci"]]
+    return [x for x in COUNTRIES if x["gdp"] >= 2 * c["gdp"] and x["name"] != c["name"] and not x["name"].startswith("その他")]
+
+def eligible(g, key):
+    k, c = CAREERS[key], COUNTRIES[g["ci"]]
+    if not (k["lo"] <= g["edu"] <= k["hi"]) or not k.get("opt", True):
+        return False
+    if key == "farm":
+        return (not g["urban"]) or c["dev"] < .5
+    if key == "abroad":
+        return bool(abroad_dest(g))
+    return True
+
+def entry_p(g, key):
+    c, k, t = COUNTRIES[g["ci"]], CAREERS[key], g["tier"]
+    if key == "startup":
+        return clamp(.18 + g["know"] / 300 + t * .04, .1, .6)
+    if key == "abroad":
+        return clamp(.08 + .09 * g["edu"] + .05 * t, .05, .6)
+    if not k["formal"]:
+        return clamp(k["base"], .03, .95)
+    return clamp(k["base"] * (.55 + .45 * c["dev"]) * (.6 + g["know"] / 125) * [.85, .95, 1.05, 1.15][t] * (1.2 if g["grad"] else 1), .03, .95)
+
+def career_desc(g, key, sw=False):
+    k, c, t = CAREERS[key], COUNTRIES[g["ci"]], g["tier"]
+    p = entry_p(g, key) * (.85 if sw else 1)
+    stab = "安定" if k["vol"] <= .1 else "やや安定" if k["vol"] <= .2 else "やや不安定" if k["vol"] <= .3 else "不安定"
+    load = "小" if k["h"] >= -.12 else "中" if k["h"] >= -.25 else "大"
+    cur = age_curve(g["age"])
+    est = lambda gdp, wm, curve: gdp * wm * edu_mult(g) * curve * k["m"]
+    if key == "abroad":
+        gs = [x["gdp"] * .6 for x in abroad_dest(g)]
+        inc = (f"年収の目安 渡航先しだいで約{fmt_yen(est(min(gs), 1, cur))}〜{fmt_yen(est(max(gs), 1, cur))}"
+               f"（ピーク時 約{fmt_yen(est(min(gs), 1, 1.2))}〜{fmt_yen(est(max(gs), 1, 1.2))}）")
+    else:
+        now, peak = est(c["gdp"], WEALTH_M[t], cur), est(c["gdp"], WEALTH_M[t], 1.2)
+        if key == "startup":
+            inc = f"年収の目安 約{fmt_yen(now)}（成功なら約{fmt_yen(now * 1.8)}、苦戦なら約{fmt_yen(now * .75)}）"
+        else:
+            inc = f"年収の目安 約{fmt_yen(now)}（ピーク時 約{fmt_yen(peak)}）"
+    what = "成功の見込み" if key == "startup" else "就ける見込み"
+    extra = f"失敗すると約{fmt_yen(.3 * c['gdp'])}の借金を負う。" if key == "startup" else ""
+    return f"{inc}／安定性：{stab}／健康への負担：{load}／{what} 約{p * 100:.0f}%。{k['txt']}{extra}"
+
+def career_decision(g, did, title, body, exclude=None):
+    opts = [dict(key=key, label=f"{k['icon']} {k['name']}", desc=career_desc(g, key, did == "career_pick"))
+            for key, k in CAREERS.items() if key != exclude and eligible(g, key)]
+    if did == "career_pick":
+        opts.append(dict(key="cancel", label="↩ 今の仕事に残る", desc="転職はせず、今の仕事を続ける。"))
+    return dict(id=did, title=title, body=body, options=opts)
+
+def enter_career(g, key, switching=False):
+    a, c = g["age"], COUNTRIES[g["ci"]]
+    k, p = CAREERS[key], entry_p(g, key) * (.85 if switching else 1)
+    ok = random.random() < p
+    if key == "startup":  # 起業は「成功/苦戦」で結果が分かれる（就職失敗の概念なし）
+        g["career"], g["level"], g["abroad"], g["econ_gdp"] = key, 0, None, None
+        if ok:
+            g["boost"] = 1.8; g["happy"] += 8; log(g, a, "起業が軌道に乗った！", "good")
+        else:
+            g["boost"] = .75; g["money"] -= c["gdp"] * .3; g["happy"] -= 4; log(g, a, "起業は苦戦。借金を抱えた。", "bad")
+        return
+    if ok:
+        g["career"], g["boost"] = key, 1.0
+        g["level"] = max(0, g["level"] - 1) if switching else 0
+        if key == "abroad":
+            cand = abroad_dest(g)
+            dest = weighted_pick(cand, [x["gdp"] for x in cand])
+            g["abroad"], g["econ_gdp"] = dest["name"], dest["gdp"] * .6
+            log(g, a, f"{dest['flag']} {dest['name']}で働き始めた。故郷の家族には仕送りを。", "good")
+        else:
+            g["abroad"], g["econ_gdp"] = None, None
+            log(g, a, f"{k['name']}として働き始めた。", "good")
+        return
+    if switching:
+        g["happy"] -= 3; log(g, a, f"{k['name']}への転身はうまくいかず、今の仕事を続けることにした。", "bad")
+        return
+    if key == "abroad":
+        g["money"] -= c["gdp"] * .15
+    fb = "labor" if g["edu"] <= 2 else "office"
+    g["career"], g["level"], g["boost"], g["abroad"], g["econ_gdp"] = fb, 0, 1.0, None, None
+    g["happy"] -= 4
+    log(g, a, f"{k['name']}の道は叶わず、{CAREERS[fb]['name']}として働くことになった。", "bad")
+
+def review_p(g):
+    return clamp(.40 + g["know"] / 250 + (.1 if g["health"] > 60 else 0) + (.05 if g["level"] < 2 else 0), .2, .8)
+
+def transitions(g):
+    a, c, t = g["age"], COUNTRIES[g["ci"]], g["tier"]
+    if a == 6:
+        p = min(.99, c["prim"] * [.8, .95, 1.02, 1.05][t])
+        if random.random() < p:
+            g["school"] = "primary"; log(g, a, "小学校に入学した。", "good")
+        else:
+            log(g, a, "学校に通えず、家の手伝いをして過ごす。", "bad")
+    if a == 10 and g["school"] is None and t <= 1 and c["dev"] < .5:
+        log(g, a, "子どもながら働き手として家計を支え始めた。", "bad")
+    if a == 12 and g["school"] == "primary":
+        g["edu"] = 1; g["school"] = None; log(g, a, "小学校を卒業。", "good")
+        tr = min(.99, c["sec"] / max(.3, c["prim"]) * [.6, .85, 1.05, 1.15][t])
+        if random.random() < tr:
+            g["school"] = "secondary"; log(g, a, "中学校に進学した。", "good")
+        else:
+            log(g, a, "進学できず、働く道に進むことになった。", "bad")
+    if a == 15 and g["school"] == "secondary":
+        g["school"] = None; g["hs_eligible"] = True; log(g, a, "中学校を卒業した。", "good")
+    if a == 18 and g["school"] == "highschool":
+        g["edu"] = 2; g["school"] = None; g["univ_eligible"] = True; log(g, a, "高校を卒業した。", "good")
+        g["money"] += c["gdp"] * [0, .1, .4, 1.5][t]  # 家族からの支援
+    if a == 22 and g["school"] == "tertiary":
+        g["edu"] = 3; g["school"] = None; log(g, a, "大学等を卒業した。", "good")
+        g["grad_offer"] = random.random() < clamp(.05 + (g["know"] - 40) / 150, .03, .45)  # 大学院を勧められる（低確率）
+    if a == 24 and g["school"] == "graduate":
+        g["grad"] = True; g["school"] = None; g["know"] = clamp(g["know"] + 6)
+        log(g, a, "大学院（修士課程）を修了した。", "good")
+    if a == 75 and not g["retired"]:
+        g["retired"] = True; log(g, a, "仕事から退いた。")
+
+def edu_factor(g, tm, soft):
+    """家庭環境による有利・不利。豊かな国ほど公的支援があるので、差が小さくなる"""
+    return 1 + (tm - 1) * (1 - soft * COUNTRIES[g["ci"]]["dev"])
+
+def hs_p(g):
+    """高校（15歳）に進学できる確率"""
+    c, t = COUNTRIES[g["ci"]], g["tier"]
+    kf = clamp(.5 + g["know"] / 100, .4, 1.5)
+    return clamp(c["sec"] * edu_factor(g, [.55, .8, 1.05, 1.2][t], .6) * kf, .03, .98)
+
+def univ_p(g):
+    """大学等（18歳）に進学できる確率"""
+    c, t = COUNTRIES[g["ci"]], g["tier"]
+    kf = clamp(.5 + g["know"] / 100, .4, 1.5)
+    return clamp(c["ter"] / max(.3, c["sec"]) * edu_factor(g, [.4, .7, 1.1, 1.4][t], .5) * kf, .03, .95)
+
+SCHOLAR_MIN = dict(hs=35, univ=45, grad=60)  # 奨学金・特待に必要な知識
+EDU_KIND = dict(hs=("高校", "🏫", .15), univ=("大学・専門学校など", "🎓", .40), grad=("大学院", "🔬", .30))  # 名称・アイコン・奨学金の借入(GDP比)
+
+def afford_ok(g, kind):
+    """家計で学費を出せるか。豊かな国ほど公的支援があり、貧困層でも通える"""
+    t, dev = g["tier"], COUNTRIES[g["ci"]]["dev"]
+    return (t >= 1 or dev >= .6) if kind == "hs" else (t >= 2 or (t == 1 and dev >= .5))
+
+def grad_p(g):
+    """大学院に合格できる確率（知識しだい。低め）"""
+    return clamp((.20 + (g["know"] - 40) / 100) * (.6 + .4 * COUNTRIES[g["ci"]]["dev"]), .08, .8)
+
+def edu_p(g, kind):
+    return dict(hs=hs_p, univ=univ_p, grad=grad_p)[kind](g)
+
+def scholar_p(g, kind):
+    """奨学金・特待で進学できる確率（知識が高いほど有利。国が貧しいと枠が少ない）"""
+    base = dict(hs=(g["know"] - 20) / 60, univ=(g["know"] - 30) / 55, grad=(g["know"] - 45) / 55)[kind]
+    return clamp(base * (.5 + .5 * COUNTRIES[g["ci"]]["dev"]), .08, .85)
+
+def edu_decision(g, kind):
+    c, t = COUNTRIES[g["ci"]], g["tier"]
+    name, icon, loan_r = EDU_KIND[kind]
+    p, sp, smin = edu_p(g, kind), scholar_p(g, kind), SCHOLAR_MIN[kind]
+    loan = loan_r * c["gdp"]
+    know = round(g["know"])
+    extra = "修士2年間。修了すると収入が約2割増え、専門職にも就きやすい。" if kind == "grad" else ""
+    opts = [
+        dict(key="go", label=f"{icon} {name}に進学する（家計で通う）",
+             desc=f"合格の見込み 約{p * 100:.0f}%（知識で決まる）。学費は家計から出す。{extra}",
+             ok=afford_ok(g, kind), why="家計が厳しく、学費を出せない（奨学金なら挑戦できる）"),
+        dict(key="scholar", label=f"📝 奨学金・特待で{name}を目指す",
+             desc=f"合格の見込み 約{sp * 100:.0f}%。学費の心配はないが、約{fmt_yen(loan)}の借金（奨学金）を負う。知識{smin}以上が条件。{extra}",
+             ok=g["know"] >= smin, why=f"知識が足りない（現在{know}／必要{smin}）"),
+        dict(key="work", label="💼 就職する" if kind == "grad" else "💼 進学せず働く",
+             desc="学部卒として就職する。" if kind == "grad" else "すぐに収入を得て、家計を助ける。学歴はここまでになる。", ok=True, why=""),
+    ]
+    lead = "研究室の教授から、大学院への進学を勧められました。めったにないチャンスです。" if kind == "grad" else ""
+    return dict(id=kind, title=f"{g['age']}歳：{name}へ進学する？", tag="🔬 大学院への道が開けました" if kind == "grad" else None,
+                body=f"{lead}あなたの家計は「{TIER[t]}」、知識は{know}。進学できるかは、家庭の財産（学費を出せるか）と知識（合格できるか）で決まります。",
+                options=opts)
+
+# ───── 出会い → 交際 → プロポーズ ─────
+def meet_p(g, compat):
+    return clamp(.30 + g["rel"] / 200 + (compat - 50) / 250, .15, .92)
+
+def meet_decision(g):
+    a, c = g["age"], COUNTRIES[g["ci"]]
+    where = random.choice(["学校", "部活・サークル", "友人の紹介"] if g["school"] else
+                          ["職場", "友人の紹介", "地域の集まり", "趣味の集まり"] + (["マッチングアプリ"] if c["dev"] >= .4 else []))
+    compat = random.randint(25, 95)
+    psex = "F" if g["sex"] == "M" else "M"
+    dage = max(random.randint(-4, 4), 16 - a)
+    pname = make_name(g["group"], psex)[2]
+    return dict(id="meet", title=f"{a}歳：出会い", tag="💘 出会いがありました", data=dict(compat=compat, where=where, name=pname, sex=psex, dage=dage),
+                body=f"{where}で、{pname}さん（{a + dage}歳）と出会いました。（相性の目安 {compat}／100）",
+                options=[dict(key="date", label="💞 付き合ってみる",
+                              desc=f"交際に進める見込み 約{meet_p(g, compat) * 100:.0f}%（人間関係の値が高いほど有利）。付き合うと幸福と人間関係が上がりやすいが、別れることもある。結婚に進めるかは、相性と日々の積み重ねしだい。"),
+                         dict(key="pass", label="🚶 今は見送る", desc="縁がなかったことにする。出会いは、また訪れるかもしれない。")])
+
+def propose_p(g):
+    return clamp(.25 + g["partner"]["aff"] / 130, .1, .95)
+
+def propose_decision(g):
+    p = g["partner"]
+    return dict(id="propose", title=f"{g['age']}歳：交際の行方", tag="💍 二人の関係が進む時です",
+                body=f"{p['name']}さんとの交際{p['years']}年目。親密度は{round(p['aff'])}／100です。",
+                options=[dict(key="propose", label="💍 プロポーズする", desc=f"成功の見込み 約{propose_p(g) * 100:.0f}%。成功すると結婚。断られても交際は続くが、親密度が下がる。"),
+                         dict(key="continue", label="⏳ もう少し付き合う", desc="関係をゆっくり深める。親密度が少し上がる。"),
+                         dict(key="breakup", label="💔 別れる", desc="関係を終える。幸福が下がるが、新しい出会いに向かえる。")])
+
+def social_events(g, focus):
+    """毎年の出会い・交際の進行。決断が必要な場面ではg['pending']を設定する"""
+    a, p = g["age"], g["partner"]
+    if g["married"] or a < 16:
+        return
+    if p:
+        p["years"] += 1
+        p["aff"] = clamp(p["aff"] + random.gauss(1.5 + (g["rel"] - 50) / 25 + (3 if focus == "social" else 0), 7), 0, 100)
+        if random.random() < (.30 if p["aff"] < 25 else .06 if p["aff"] < 45 else .03):
+            g["partner"] = None; g["happy"] = clamp(g["happy"] - 6); g["rel"] = clamp(g["rel"] - 3)
+            log(g, a, f"交際していた{p['name']}さんと別れた。", "bad")
+        elif p["aff"] >= 45 and random.random() < .5:
+            g["pending"] = propose_decision(g)
+        return
+    if a <= 60:
+        q = clamp(.12 + g["rel"] / 400 + (.08 if focus == "social" else 0) + (.03 if g["urban"] else 0), .05, .5)
+        if random.random() < q * (1 if a < 40 else .6 if a < 55 else .3):
+            g["pending"] = meet_decision(g)
+
+FOCUS_LABEL = {"study": "📚 学ぶ", "body": "💪 体を鍛える", "social": "👥 人と過ごす", "work": "💼 働く・稼ぐ", "rest": "🌿 のんびり"}
+
+def focus_needed(g):
+    return g["alive"] and g["age"] == 6 and g["focus_age"] < 0
+
+def focus_decision(g):
+    a = g["age"]
+    in_school = g["school"] is not None
+    working = (not in_school) and a >= 15 and not g["retired"]
+    if working:
+        work_desc = "収入が約20%増え、仕事の経験で知識も少し伸びる。そのぶん人間関係が少し減る。"
+    elif a < 15:
+        work_desc = "家の手伝いや内職。知識はほとんど伸びず、幸福が少し下がる。"
+    else:
+        work_desc = "今は収入に結びつかない。知識がわずかに伸びる程度で、幸福が少し下がる。"
+    O = lambda key, desc: dict(key=key, label=FOCUS_LABEL[key], desc=desc)
+    return dict(id="focus", title="6歳：最初の「今年の重点」", tag="⏸ 時間が止まりました｜最初の重点を決める",
+                body="ここから、毎年の過ごし方を選べます。まず力を入れることを決めましょう。決めたあとは、画面の「今年の重点」ボタンでいつでも変更できます。※ 数値は目安です。年齢が上がるほど伸びにくく、毎年ばらつきます。",
+                options=[O("study", f"知識が伸びる（目安+{5 if in_school else 3}）" + ("（在学中の上乗せ込み）" if in_school else "") + "。幸福はわずかに下がる。"),
+                         O("body", "健康が上がる（目安+4）。年を重ねるほど、この積み重ねが効いてくる。"),
+                         O("social", "人間関係（目安+5）と幸福（目安+1）が上がる。"),
+                         O("work", work_desc),
+                         O("rest", "幸福（目安+4）と健康（目安+1.5）が上がる。")])
+
+def make_decision(g):
+    a = g["age"]
+    O = lambda key, label, desc: dict(key=key, label=label, desc=desc)
+    if a == 15 and g["hs_eligible"]:
+        return edu_decision(g, "hs")
+    if a == 18 and g["univ_eligible"]:
+        return edu_decision(g, "univ")
+    if a == 22 and g["grad_offer"]:
+        return edu_decision(g, "grad")
+    if a in (22, 24) and g["school"] is None and not g["career_set"]:
+        return career_decision(g, "career", f"{a}歳：キャリアの選択",
+                               "あなたの学歴・国・家庭環境で選べる道です。収入・安定性・健康への負担がそれぞれ違います。")
+    if a in (35, 50) and g["career_set"] and g["school"] is None and not g["retired"] and a not in g["reviews"]:
+        return dict(id="review", title=f"{a}歳：キャリアの転機", body=f"今は「{job_name(g)}」。この先の働き方をどうしますか？",
+                    options=[O("push", "🔥 昇進・事業拡大を狙う", f"成功の見込み 約{review_p(g) * 100:.0f}%。成功すると昇格し収入が約12%アップ。成否にかかわらず、健康と人間関係を削る。"),
+                             O("switch", "🔄 転職・転身する", "別の職業を選び直す。年齢のため、成功の見込みは職種ごとの値の約85%に下がる。"),
+                             O("balance", "🌿 働き方を見直す", "収入は約1割減るが、健康・幸福・人間関係が回復する。"),
+                             O("stay", "⏳ 現状維持", "今の働き方を続ける。")])
+    if a == 65 and not g["retired"] and not g["retire_asked"]:
+        return dict(id="retire", title="65歳：老後", body="仕事を引退しますか？",
+                    options=[O("retire", "🌇 引退する", "年金などの収入に切り替わる。収入は減るが、幸福が少し上がる。"),
+                             O("work", "🛠 働き続ける", "収入が続く。75歳で自動的に引退する。")])
+    return None
+
+def resolve(g, key):
+    d, a, c, t = g["pending"], g["age"], COUNTRIES[g["ci"]], g["tier"]
+    g["pending"] = None
+    i = d["id"]
+    if i in ("hs", "univ", "grad"):
+        g[dict(hs="hs_eligible", univ="univ_eligible", grad="grad_offer")[i]] = False
+        short = dict(hs="高校", univ="大学等", grad="大学院")[i]
+        if key == "work":
+            log(g, a, f"{short}には進まず、{'就職する' if i == 'grad' else '働く'}道を選んだ。")
+        else:
+            p = edu_p(g, i) if key == "go" else scholar_p(g, i)
+            if random.random() < p:
+                g["school"] = dict(hs="highschool", univ="tertiary", grad="graduate")[i]
+                if key == "scholar":
+                    g["money"] -= EDU_KIND[i][2] * c["gdp"]
+                log(g, a, f"{short}に{'奨学金・特待で' if key == 'scholar' else ''}合格・進学した！（見込み 約{p * 100:.0f}%）", "good")
+            else:
+                g["happy"] -= dict(hs=3, univ=5, grad=4)[i]
+                log(g, a, f"{short}には{'奨学金の審査に通らず' if key == 'scholar' else '受験に失敗し'}、進学できなかった。（見込み 約{p * 100:.0f}%）", "bad")
+    elif i == "invest":
+        sp = INV_PRESETS.get(key) or (tuple(d["data"]["keep"]) if key == "keep" else g.pop("_alloc"))
+        apply_alloc(g, *sp)
+    elif i == "surprise":
+        sp, gdp, now = g["spouse"] or g["partner"], c["gdp"], now_t(g)
+        cost, twins = BIRTH_COST * gdp, random.random() < .03
+        if key == "joy":
+            g["happy"] = clamp(g["happy"] + 6); g["rel"] = clamp(g["rel"] + 4)
+            text = f"{sp['name']}さんとの想定外の妊娠が分かり、驚きながらも喜んで迎えることにした。"
+        elif key == "prep":
+            cost *= .7
+            g["health"] = clamp(g["health"] + 3); g["happy"] = clamp(g["happy"] + 2); g["rel"] = clamp(g["rel"] + 2)
+            text = f"{sp['name']}さんとの想定外の妊娠が分かり、家計と暮らしを見直して準備を進めることにした。"
+        elif key == "marry":
+            pm = clamp(.45 + g["partner"]["aff"] / 200, .3, .9)
+            if random.random() < pm:
+                g["spouse"] = {k: g["partner"][k] for k in ("name", "sex", "dage")}
+                g["married"], g["married_age"], g["partner"] = True, a, None
+                g["rel"] = clamp(g["rel"] + 10); g["happy"] = clamp(g["happy"] + 8)
+                text = f"想定外の妊娠をきっかけに、{sp['name']}さんと結婚した！"
+            else:
+                g["partner"]["aff"] = clamp(g["partner"]["aff"] - 15); g["happy"] = clamp(g["happy"] - 3)
+                text = f"想定外の妊娠が分かり結婚を申し込んだが、{sp['name']}さんには受け入れられなかった。交際のまま迎えることにした。"
+        else:
+            g["partner"]["aff"] = clamp(g["partner"]["aff"] - random.randint(0, 8)); g["happy"] = clamp(g["happy"] + 1)
+            text = f"結婚はせず、{sp['name']}さんと二人で育てることにした。"
+        g["money"] -= cost
+        g["due"], g["child_cd"], g["twins"] = now + 9, now + 9 + 12, twins
+        if g["sex"] == "F":
+            g["health"] = clamp(g["health"] - 2 - max(0, a - 35) * .3)
+        log(g, a, text + "誕生は9か月後。", "good")
+    elif i == "pet":
+        if key != "cancel":
+            adopt_pet(g, key)
+    elif i == "meet":
+        compat = d["data"]["compat"]
+        if key == "date":
+            p = meet_p(g, compat)
+            if random.random() < p:
+                g["partner"] = dict(compat=compat, aff=clamp(40 + (compat - 50) * .4 + random.gauss(0, 5), 20, 80), years=0,
+                                    name=d["data"]["name"], sex=d["data"]["sex"], dage=d["data"]["dage"])
+                g["happy"] = clamp(g["happy"] + 4)
+                log(g, a, f"{d['data']['where']}で出会った{d['data']['name']}さんと付き合い始めた。（相性 {compat}）", "good")
+            else:
+                g["happy"] = clamp(g["happy"] - 3)
+                log(g, a, f"{d['data']['where']}で出会った{d['data']['name']}さんに想いは届かなかった。", "bad")
+        else:
+            log(g, a, "気になる人との出会いを、見送った。")
+    elif i == "propose":
+        pn = g["partner"]["name"]
+        if key == "propose":
+            if random.random() < propose_p(g):
+                g["spouse"] = {k: g["partner"][k] for k in ("name", "sex", "dage")}
+                g["married"], g["married_age"], g["partner"] = True, a, None
+                g["rel"] = clamp(g["rel"] + 10); g["happy"] = clamp(g["happy"] + 8)
+                log(g, a, f"プロポーズが成功し、{pn}さんと結婚した！", "good")
+            else:
+                g["partner"]["aff"] = clamp(g["partner"]["aff"] - 20); g["happy"] = clamp(g["happy"] - 5)
+                log(g, a, f"{pn}さんへのプロポーズは受け入れられなかった。", "bad")
+        elif key == "continue":
+            g["partner"]["aff"] = clamp(g["partner"]["aff"] + 3)
+            log(g, a, f"{pn}さんと、もう少し二人の時間を大切にすることにした。")
+        else:
+            g["partner"] = None; g["happy"] = clamp(g["happy"] - 5)
+            log(g, a, f"{pn}さんと話し合い、お別れすることにした。", "bad")
+    elif i in ("career", "career_pick"):
+        if key == "cancel":
+            log(g, a, "今の仕事に残ることにした。")
+        else:
+            if i == "career":
+                g["career_set"] = True
+            enter_career(g, key, switching=(i == "career_pick"))
+    elif i == "review":
+        g["reviews"].append(a)
+        if key == "push":
+            g["health"] -= 5; g["rel"] -= 4
+            if random.random() < review_p(g):
+                g["level"] = min(4, g["level"] + 1); g["boost"] *= 1.12; g["happy"] += 5
+                log(g, a, f"勝負に出て成果を上げ、{job_name(g)}になった。", "good")
+            else:
+                g["happy"] -= 3; log(g, a, "全力で挑んだが、期待した評価は得られなかった。", "bad")
+        elif key == "switch":
+            g["pending"] = career_decision(g, "career_pick", f"{a}歳：転職・転身", "新しい道を選べます。年齢のため成功の見込みは少し下がります。", exclude=g["career"])
+        elif key == "balance":
+            g["boost"] *= .9; g["health"] += 6; g["happy"] += 5; g["rel"] += 6
+            log(g, a, "仕事を減らし、自分と家族の時間を取り戻した。", "good")
+        else:
+            log(g, a, "今の働き方を続けることにした。")
+    elif i == "focus":
+        g["focus"], g["focus_age"] = key, a
+        log(g, a, f"今年の重点：{FOCUS_LABEL[key]}")
+    elif i == "retire":
+        g["retire_asked"] = True
+        if key == "retire":
+            g["retired"] = True; g["happy"] += 5; log(g, a, "引退して、ゆっくり暮らし始めた。", "good")
+        else:
+            log(g, a, "まだまだ現役で働き続ける。")
+    if g["pending"] is None and g["alive"] and g["age"] in (22, 24) and g["school"] is None and not g["career_set"]:
+        g["pending"] = career_decision(g, "career", f"{g['age']}歳：キャリアの選択",
+                                       "あなたの学歴・国・家庭環境で選べる道です。収入・安定性・健康への負担がそれぞれ違います。")
+    if g["pending"] is None and focus_needed(g):
+        g["pending"] = focus_decision(g)
+
+
+def advance(g, focus):
+    c, a, t, dev = COUNTRIES[g["ci"]], g["age"], g["tier"], COUNTRIES[g["ci"]]["dev"]
+    if focus not in FOCUS:
+        focus = "rest"
+    in_school = g["school"] is not None
+    working = (not in_school) and a >= 15 and not g["retired"]
+    fh = fp = fr = 0.0
+    know_gain = 0.0
+    # 今年の重点
+    if focus == "study":
+        know_gain += gain((3 if a >= 6 else 1) + (2 if in_school else 0), a); fp -= .5
+    elif focus == "body":
+        fh += gain(4, a)
+    elif focus == "social":
+        fr += gain(5, a); fp += gain(1, a)
+    elif focus == "work":
+        if working:
+            know_gain += gain(1, a); fr -= 1
+        else:
+            fp -= 1; know_gain += gain(.5, a)
+    else:
+        fp += gain(4, a); fh += gain(1.5, a)
+    # 教育
+    if in_school:
+        know_gain += gain(4 if g["school"] == "primary" else 5, a)
+    # 収入
+    inc = 0.0
+    if working:
+        k = CAREERS[g["career"]]
+        base = g["econ_gdp"] or c["gdp"]
+        wm = 1.0 if g["abroad"] else WEALTH_M[t]
+        inc = (base * wm * edu_mult(g) * age_curve(a) * k["m"] * (1 + .07 * g["level"]) * g["boost"]
+               * random.lognormvariate(-k["vol"] ** 2 / 2, k["vol"]))
+        if focus == "work":
+            inc *= 1.2
+        if random.random() < k["layoff"]:
+            inc *= .25; fp -= 3
+            log(g, a, "失業・不作・事業の不振などで、今年は収入が大きく落ち込んだ。", "bad")
+        g["money"] += inc * (.12 + (.18 if g["abroad"] else 0))
+        fh += k["h"]; fp += k["p"]; fr += k["r"]
+        if k["promo"] and g["level"] < 4 and random.random() < k["promo"] * (.6 + g["know"] / 150) * (1.3 if focus == "work" else 1):
+            g["level"] += 1; fp += 3
+            log(g, a, f"{job_name(g)}に昇進・昇格した。", "good")
+    elif g["retired"]:
+        inc = c["gdp"] * (.2 + .3 * dev)
+        g["money"] += inc * .05
+    g["income"] = inc
+    portfolio_year(g)
+    dpf, dhf, drf = family_year(g)
+    fp += dpf; fh += dhf; fr += drf
+    # イベント
+    de = dict(h=0, p=0, k=0, r=0, m=0)
+    n = 0
+    for lo, hi, pl, ph, text, eff in random.sample(EVENTS, len(EVENTS)):
+        if n >= 2 or not (lo <= a <= hi):
+            continue
+        if random.random() < pl + (ph - pl) * dev:
+            n += 1
+            for k, v in eff.items():
+                de[k] += gain(v, a) if (k != "m" and v > 0) else v
+            g["money"] += eff.get("m", 0) * c["gdp"]
+            score = eff.get("h", 0) + eff.get("p", 0) + eff.get("r", 0) + eff.get("m", 0) * 30
+            log(g, a, text, "good" if score > 0 else "bad")
+    # ステータス更新
+    g["health"] = clamp(g["health"] + .04 * (70 - g["health"]) - max(0, a - 40) * .05 + (dev - .5) * .6
+                        - (.3 if t == 0 else 0) + random.gauss(0, 1.2) + fh + de["h"])
+    g["know"] = clamp(g["know"] + know_gain + de["k"] - (.1 + (.4 if a > 60 else 0)))
+    g["rel"] = clamp(g["rel"] + .05 * (50 - g["rel"]) - .6 + (.8 if g["married"] else .5 if g["partner"] else 0)
+                     + .4 * min(len(g["kids"]), 3) + fr + de["r"])
+    wealth_term = min(15, 10 * inc / c["gdp"]) if a >= 15 else [0, 3, 6, 9][t]
+    target = 25 + .30 * g["health"] + .25 * g["rel"] + .10 * g["know"] + wealth_term + (dev - .5) * 4
+    g["happy"] = clamp(g["happy"] + .25 * (target - g["happy"]) + fp + de["p"])
+    # 死亡判定
+    q = mortality(c, a, g["sex"], g["health"], t)
+    if random.random() < q:
+        cause = death_cause(c, a, g["sex"])
+        g["alive"] = False
+        g["death"] = dict(age=a, month=g["month"], cause=cause)
+        log(g, a, f"{a}歳{g['month']}か月で亡くなった。死因：{cause}", "bad")
+    else:
+        social_events(g, focus)
+        invest_check(g)
+        if g["pending"] is None:
+            unplanned_check(g)
+
+def rollover(g):
+    """誕生日：年齢が1つ上がり、進学・退職などの節目と決断が発生する"""
+    g["age"] += 1
+    transitions(g)
+    g["pending"] = make_decision(g) or (focus_decision(g) if focus_needed(g) else None)
+
+def tick(g, focus):
+    """時間を1か月進める。その年の出来事はランダムな月に起こり、12か月で誕生日を迎える。"""
+    if g["due"] and now_t(g) >= g["due"]:
+        give_birth(g)
+    if g["month"] == g["ev_month"] and not g["year_done"]:
+        g["year_done"] = True
+        advance(g, focus)
+        if not g["alive"] or g["pending"]:
+            return
+    g["month"] += 1
+    if g["month"] >= 12:
+        g["month"] = 0
+        g["year_done"] = False
+        g["ev_month"] = random.randrange(12)
+        rollover(g)
+
+def cal_text(g):
+    m = g["start"] + g["age"] * 12 + g["month"]
+    return f"{m // 12}年{m % 12 + 1}月"
+
+def status_text(g):
+    a = g["age"]
+    if g["school"]:
+        return f"学生（{SCHOOL[g['school']]}）"
+    if g["retired"]:
+        return "引退"
+    if a < 6:
+        return "幼児"
+    if a < 15:
+        return "家の手伝い"
+    return job_name(g)
+
+# 資産の使い道（費用は「その国の1人あたりGDPの何倍か」で決まる。cd=再利用までの月数、min=使える最低年齢）
+SPEND = {
+    "medical": dict(label="🏥 医療・健診", cost=.08, cd=12, min=0, eff=dict(h=8), desc="健康が+8上がる。"),
+    "edu": dict(label="📖 学び直し・習い事", cost=.15, cd=12, min=6, eff=dict(k=10), desc="知識が+10上がる。"),
+    "social": dict(label="🍽 家族・友人と食事や旅行", cost=.10, cd=6, min=0, eff=dict(r=8, p=4), desc="人間関係が+8、幸福が+4上がる。"),
+    "leisure": dict(label="🎮 趣味・娯楽", cost=.06, cd=3, min=6, eff=dict(p=7), desc="幸福が+7上がる。"),
+    "family": dict(label="🤝 家族・地域を支援", cost=.10, cd=12, min=15, eff=dict(p=4, r=4), desc="幸福と人間関係が+4ずつ上がる。"),
+    "housing": dict(label="🏠 住まいを良くする", cost=.5, cd=60, min=20, eff=dict(p=6, h=4, r=2), desc="幸福+6、健康+4、人間関係+2。5年に1回。"),
+    "care": dict(label="🛌 介護・療養サービス", cost=.25, cd=12, min=60, eff=dict(h=10), desc="健康が+10上がる。60歳から。"),
+    "invest": dict(label="📊 資産運用を見直す", cost=0, cd=0, min=18, eff=None, desc="貯金・短期投資・長期投資の配分を決め直す。"),
+}
+STAT_KEY = dict(h="health", p="happy", k="know", r="rel")
+
+def fmt_yen(usd):
+    n = usd * YEN_PER_USD
+    a, sg = abs(n), "-" if n < 0 else ""
+    if a >= 1e8:
+        return f"{sg}{a / 1e8:.1f}億円"
+    if a >= 1e4:
+        return f"{sg}{round(a / 1e4):,}万円"
+    return f"{sg}{round(a):,}円"
+
+def spend_options(g):
+    c, t, out = COUNTRIES[g["ci"]], g["age"] * 12 + g["month"], []
+    for key, k in SPEND.items():
+        cost, ok, why = k["cost"] * c["gdp"], True, ""
+        if key == "invest":
+            if g["age"] < k["min"]:
+                ok, why = False, f"{k['min']}歳から使えます"
+            elif not g["invest_ready"]:
+                ok, why = False, f"資産が増えると運用を始められます（目安 {fmt_yen(invest_threshold(g))}）"
+            elif g["invest_cd"] > t:
+                ok, why = False, f"あと{g['invest_cd'] - t}か月は見直せません"
+            out.append(dict(key=key, label=k["label"], desc=k["desc"], cost=0, ok=ok, why=why))
+            continue
+        if g["age"] < k["min"]:
+            ok, why = False, f"{k['min']}歳から使えます"
+        elif g["cd"].get(key, 0) > t:
+            ok, why = False, f"あと{g['cd'][key] - t}か月は再利用できません"
+        elif g["money"] < cost:
+            ok, why = False, f"貯金が足りません（あと{fmt_yen(cost - g['money'])}）"
+        out.append(dict(key=key, label=k["label"], desc=k["desc"], cost=round(cost * YEN_PER_USD), ok=ok, why=why))
+    short = dict(medical="🏥 医療", edu="📖 学び", social="🍽 食事・旅行", leisure="🎮 趣味", family="🤝 支援", housing="🏠 住まい", care="🛌 介護", invest="📊 運用")
+    for x in out:
+        x["short"] = short.get(x["key"], x["label"])
+    return out
+
+def do_spend(g, key):
+    if key not in SPEND:
+        return "不明な項目です。", "bad"
+    opt = next(o for o in spend_options(g) if o["key"] == key)
+    if not opt["ok"]:
+        return opt["why"], "bad"
+    if key == "invest":
+        g["pending"] = invest_decision(g)
+        return "運用の見直し画面を開きました。", "info"
+    k, c = SPEND[key], COUNTRIES[g["ci"]]
+    cost, a = k["cost"] * c["gdp"], g["age"]
+    g["money"] -= cost
+    g["cd"][key] = g["age"] * 12 + g["month"] + k["cd"]
+    before = {e: g[STAT_KEY[e]] for e in k["eff"]}
+    for e, v in k["eff"].items():
+        g[STAT_KEY[e]] = clamp(g[STAT_KEY[e]] + gain(v, a))
+    names = dict(h="健康", p="幸福", k="知識", r="人間関係")
+    ch = "、".join(f"{names[e]}{g[STAT_KEY[e]] - before[e]:+.0f}" for e in k["eff"])
+    kind, text = "good", f"{k['label']}に{fmt_yen(cost)}を使った。（{ch}）"
+
+    log(g, a, text, kind)
+    return text, kind
+
+# ---- 資産運用：貯金 / 短期投資 / 長期投資 ----
+INV_PRESETS = dict(safe=(70, 10, 20), balance=(40, 20, 40), growth=(20, 20, 60), short=(20, 60, 20))
+INV_LABEL = dict(safe="🛡 安全重視", balance="⚖ バランス", growth="🌱 長期重視", short="⚡ 短期勝負", keep="↺ 今のまま")
+LONG_LOCK = 10  # 長期投資のロック年数
+
+def invest_threshold(g):
+    return 1.0 * COUNTRIES[g["ci"]]["gdp"]  # 1人あたりGDP 1年分
+
+def save_rate(g):
+    return .004 + .02 * COUNTRIES[g["ci"]]["dev"]
+
+def long_total(g):
+    return sum(l["amt"] for l in g["longs"])
+
+def total_assets(g):
+    return g["money"] + g["short"] + long_total(g)
+
+def invest_decision(g):
+    base = max(0.0, g["money"] + g["short"])
+    sv = round(100 * max(0.0, g["money"]) / base) if base else 100
+    keep = (min(100, sv), 100 - min(100, sv), 0)
+    locked = f"（長期投資のロック中：約{fmt_yen(long_total(g))}）" if g["longs"] else ""
+    desc = dict(safe="元本重視。値動きをおさえて、少しだけ長期で育てる。", balance="貯金・短期・長期をまんべんなく。",
+                growth="10年先を見て、長期にしっかり回す。短期の値動きは小さめ。", short="値動きの大きい短期にも賭ける。当たれば大きいが、大きく減る年もある。",
+                keep="今の配分のまま。")
+    opts = []
+    for k, sp in list(INV_PRESETS.items()) + [("keep", keep)]:
+        opts.append(dict(key=k, label=f"{INV_LABEL[k]}（貯金{sp[0]}・短期{sp[1]}・長期{sp[2]}）", desc=desc[k], split=list(sp)))
+    return dict(id="invest", title="資産運用：どう分ける？", tag="📊 資産がまとまってきました", data=dict(keep=list(keep)),
+                body=f"運用に回せる資産（貯金＋短期投資）は約{fmt_yen(base)}。貯金・短期投資・長期投資に分けましょう。長期投資は{LONG_LOCK}年間引き出せません。{locked}",
+                alloc=dict(base=round(base * YEN_PER_USD), cur=dict(save=keep[0], short=keep[1], long=0),
+                           info=dict(save=f"元本保証。年利は約{save_rate(g) * 100:.1f}%（この国の水準）。いつでも使える。",
+                                     short="いつでも引き出せる。年ごとの値動きが大きく、−35%〜+45%ほど動く。増える年も、減る年もある。",
+                                     long=f"{LONG_LOCK}年間は引き出せない（満期で貯金に戻る）。平均で年+7%前後、値動きは中程度。金融危機の年は大きく下がる。")),
+                options=opts)
+
+def apply_alloc(g, save, short, long):
+    a, t = g["age"], g["age"] * 12 + g["month"]
+    base = g["money"] + g["short"]
+    g["invest_ready"], g["invest_cd"], g["invest_auto"] = True, t + 12, t + 60  # 手動の見直しは12か月後、自動の提案は5年後から
+    if base <= 0:
+        return
+    g["last_base"] = base
+    g["money"], g["short"] = base * save / 100, base * short / 100
+    if long:
+        g["longs"].append(dict(amt=base * long / 100, unlock=a + LONG_LOCK))
+    log(g, a, f"運用を決めた：貯金{save}%・短期{short}%・長期{long}%（運用額 {fmt_yen(base)}）", "good")
+
+def invest_check(g):
+    """資産が増えたとき（初回は1人あたりGDP1年分、以降は前回の2倍）に、運用の選択を求める"""
+    a, t = g["age"], g["age"] * 12 + g["month"]
+    if a < 18 or g["pending"] or g["invest_auto"] > t:
+        return
+    liquid = g["money"] + g["short"]
+    if liquid >= invest_threshold(g) and (not g["invest_ready"] or liquid >= 2 * g["last_base"]):
+        g["pending"] = invest_decision(g)
+
+def portfolio_year(g):
+    """毎年の運用結果：貯金は利息、短期・長期は市場の値動き、長期は満期で貯金へ"""
+    a = g["age"]
+    if g["money"] > 0:
+        g["money"] += g["money"] * save_rate(g)
+    before = g["short"]
+    if before > 0 or g["longs"]:
+        crash = random.random() < .04  # 金融危機
+        rs = clamp(random.gauss(.06, .25), -.6, 1.0) - (.35 if crash else 0)
+        rl = clamp(random.gauss(.07, .12), -.35, .5) - (.18 if crash else 0)
+        g["short"] = max(0.0, before * (1 + rs))
+        for lot in g["longs"]:
+            lot["amt"] *= 1 + rl
+        if crash:
+            g["happy"] = clamp(g["happy"] - 4)
+            log(g, a, "金融危機が起き、投資資産が大きく値下がりした。", "bad")
+        elif before > 0 and rs >= .30:
+            g["happy"] = clamp(g["happy"] + 3)
+            log(g, a, f"短期投資が好調で、約{fmt_yen(before * rs)}増えた。", "good")
+        elif before > 0 and rs <= -.25:
+            g["happy"] = clamp(g["happy"] - 3)
+            log(g, a, f"短期投資が値下がりし、約{fmt_yen(-before * rs)}を失った。", "bad")
+    keep = []
+    for lot in g["longs"]:
+        if a >= lot["unlock"]:
+            g["money"] += lot["amt"]
+            log(g, a, f"長期投資が満期になり、約{fmt_yen(lot['amt'])}が貯金に戻った。", "good")
+        else:
+            keep.append(lot)
+    g["longs"] = keep
+
+# ---- 家族（子ども・養子）とペット ----
+KID_COST = .04   # 18歳未満の子ども1人あたりの年間費用（1人あたりGDP比）
+BIRTH_COST = .08  # 妊娠・出産の費用（同）
+ADOPT_COST = .5   # 養子縁組の手続き・準備費用（同）
+MAX_KIDS = 6
+MAX_PETS = 3
+PETS = dict(
+    dog=dict(label="🐕 犬", cost=.03, upkeep=.012, life=(11, 15), h=.6, p=1.6, r=.4, desc="散歩で健康が少し上がり、幸福も大きく上がる。寿命は11〜15年。",
+             names="ポチ ハチ マル ゴン チョコ ラッキー ココ ベル コタロウ モモ".split()),
+    cat=dict(label="🐈 猫", cost=.02, upkeep=.010, life=(13, 18), h=.2, p=1.5, r=.3, desc="気ままな相棒。幸福が上がる。寿命は13〜18年。",
+             names="タマ ミケ クロ ルナ モカ ソラ ミルク ムギ ナナ ラテ".split()),
+    bird=dict(label="🐦 小鳥", cost=.01, upkeep=.004, life=(6, 10), h=0, p=1.0, r=0, desc="手がかからず、さえずりに癒やされる。寿命は6〜10年。",
+              names="ピー助 ピーちゃん ルリ チッチ ハナ ソラマメ ミドリ チュン".split()),
+    rabbit=dict(label="🐇 うさぎ", cost=.015, upkeep=.006, life=(7, 10), h=.1, p=1.2, r=.1, desc="おとなしく、穏やかな時間をくれる。寿命は7〜10年。",
+                names="ミミ ふわ ムギ ユキ ポン モコ ココア ハル".split()),
+)
+
+def now_t(g):
+    return g["age"] * 12 + g["month"]
+
+def fert_age(g):
+    d = g["spouse"] or g["partner"]
+    if not d:
+        return None
+    return g["age"] if g["sex"] == "F" else g["age"] + d["dage"]  # 相手は異性と仮定（妊娠できる側の年齢）
+
+def child_p(g):
+    fa = fert_age(g)
+    base = .55 - max(0, fa - 22) * .022
+    return clamp(base * (.85 + .3 * (1 - COUNTRIES[g["ci"]]["dev"])), .03, .6)
+
+def adopt_p(g):
+    return clamp(.5 + (.12 if g["married"] else 0) + g["rel"] / 500 - (.05 if g["age"] > 50 else 0), .2, .8)
+
+def family_actions(g):
+    c, a, t = COUNTRIES[g["ci"]], g["age"], now_t(g)
+    gdp, out = c["gdp"], []
+    sp = g["spouse"] or g["partner"]
+    ok, why, desc = True, "", ""
+    if not sp:
+        ok, why = False, "パートナー（交際相手か配偶者）が必要です。養子なら迎えられます"
+        desc = "パートナーと授かる。授かる見込みは年齢で下がる。"
+    else:
+        desc = (f"授かる見込み 約{child_p(g) * 100:.0f}%（年齢で下がる）。妊娠から9か月後に誕生。出産・準備の費用 約{fmt_yen(BIRTH_COST * gdp)}。"
+                f"生まれたあとは、18歳まで毎年約{fmt_yen(KID_COST * gdp)}かかる。")
+        if a < 18:
+            ok, why = False, "18歳から"
+        elif fert_age(g) > 45:
+            ok, why = False, "年齢的に難しくなりました。養子なら迎えられます"
+        elif g["due"]:
+            ok, why = False, f"妊娠中です。あと{max(0, g['due'] - t)}か月で誕生します"
+        elif len(g["kids"]) >= MAX_KIDS:
+            ok, why = False, f"子どもは最大{MAX_KIDS}人までです"
+        elif g["child_cd"] > t:
+            ok, why = False, f"あと{g['child_cd'] - t}か月は間をあけましょう"
+        elif g["money"] < BIRTH_COST * gdp:
+            ok, why = False, f"貯金が足りません（あと{fmt_yen(BIRTH_COST * gdp - g['money'])}）"
+    out.append(dict(key="child", label="👶 子どもを計画する", desc=desc, cost=round(BIRTH_COST * gdp * YEN_PER_USD), ok=ok, why=why))
+    ok, why = True, ""
+    if a < 28:
+        ok, why = False, "28歳から"
+    elif len(g["kids"]) >= MAX_KIDS:
+        ok, why = False, f"子どもは最大{MAX_KIDS}人までです"
+    elif g["adopt_cd"] > t:
+        ok, why = False, f"あと{g['adopt_cd'] - t}か月は間をあけましょう"
+    elif g["money"] < ADOPT_COST * gdp:
+        ok, why = False, f"貯金が足りません（あと{fmt_yen(ADOPT_COST * gdp - g['money'])}）"
+    out.append(dict(key="adopt", label="🤝 養子を迎える", desc=f"0〜6歳の子を迎える。迎えられる見込み 約{adopt_p(g) * 100:.0f}%（成立した場合のみ費用 約{fmt_yen(ADOPT_COST * gdp)}）。パートナーがいなくても可能。",
+                    cost=round(ADOPT_COST * gdp * YEN_PER_USD), ok=ok, why=why))
+    ok, why = (a >= 8 and len(g["pets"]) < MAX_PETS), ""
+    if a < 8:
+        why = "8歳から"
+    elif len(g["pets"]) >= MAX_PETS:
+        why = f"ペットは最大{MAX_PETS}匹までです"
+    out.append(dict(key="pet", label="🐾 ペットを迎える", desc="犬・猫・小鳥・うさぎから選ぶ。名前は自動でつく。幸福が上がるが、世話の費用がかかる。", cost=0, ok=ok, why=why))
+    for x, sh in zip(out, ("👶 子ども", "🤝 養子", "🐾 ペット")):
+        x["short"] = sh
+    return out
+
+def pet_decision(g):
+    gdp, a = COUNTRIES[g["ci"]]["gdp"], g["age"]
+    opts = []
+    for k, P in PETS.items():
+        cost = P["cost"] * gdp if a >= 18 else 0
+        opts.append(dict(key=k, label=P["label"], desc=f"{P['desc']} " + (f"費用 約{fmt_yen(cost)}、以後 年に約{fmt_yen(P['upkeep'] * gdp)}。" if a >= 18 else "費用は家族が出してくれる。"),
+                         ok=g["money"] >= cost, why=f"貯金が足りません（あと{fmt_yen(cost - g['money'])}）"))
+    opts.append(dict(key="cancel", label="↩ やめておく", desc="今回は迎えない。"))
+    return dict(id="pet", title="ペットを迎える", tag="🐾 新しい家族", body="どの子を迎えますか？ 名前は自動でつきます。", options=opts)
+
+def adopt_pet(g, sp):
+    P, a, gdp = PETS[sp], g["age"], COUNTRIES[g["ci"]]["gdp"]
+    if a >= 18:
+        g["money"] -= P["cost"] * gdp
+    used = {p["name"] for p in g["pets"]}
+    pool = [n for n in P["names"] if n not in used] or P["names"]
+    name = random.choice(pool)
+    g["pets"].append(dict(name=name, sp=sp, born_t=now_t(g), life=random.randint(*P["life"])))
+    g["happy"] = clamp(g["happy"] + 4)
+    log(g, a, f"{P['label']}の「{name}」を家族に迎えた。", "good")
+
+def new_kid(g, sex, birth_t, adopted):
+    taken = {g["name"]} | {k["name"] for k in g["kids"]} | {x for x in (g["spouse"] or g["partner"] or {}).get("name", "").split("\n")}
+    for _ in range(15):  # 本人・配偶者・兄弟姉妹と同じ名前を避ける
+        _, _, full = make_name(g["group"], sex, g["surname"])
+        if full not in taken:
+            break
+    g["kids"].append(dict(name=full, sex=sex, birth_t=birth_t, adopted=adopted))
+    return full
+
+def give_birth(g):
+    n, names = (2 if g["twins"] else 1), []
+    for _ in range(n):
+        sx = "M" if random.random() < COUNTRIES[g["ci"]]["sbr"] else "F"
+        names.append(f"{new_kid(g, sx, now_t(g), False)}（{'男' if sx == 'M' else '女'}の子）")
+    g["due"], g["twins"] = 0, False
+    g["happy"] = clamp(g["happy"] + 8 + (3 if n == 2 else 0)); g["rel"] = clamp(g["rel"] + 5)
+    log(g, g["age"], (f"双子の{'と'.join(names)}が生まれた！" if n == 2 else f"{names[0]}が生まれた！"), "good")
+
+def do_family(g, key):
+    a, t, gdp = g["age"], now_t(g), COUNTRIES[g["ci"]]["gdp"]
+    act = next((x for x in family_actions(g) if x["key"] == key), None)
+    if not act:
+        return "不明な項目です。", "bad"
+    if not act["ok"]:
+        return act["why"], "bad"
+    if key == "pet":
+        g["pending"] = pet_decision(g)
+        return "ペットを選んでください。", "info"
+    if key == "child":
+        sp = g["spouse"] or g["partner"]
+        if random.random() < child_p(g):
+            g["money"] -= BIRTH_COST * gdp
+            g["due"], g["child_cd"] = t + 9, t + 9 + 12
+            g["twins"] = random.random() < .02
+            g["happy"] = clamp(g["happy"] + 6)
+            text = f"{sp['name']}さんとの子どもを授かった。誕生は9か月後。"
+            kind = "good"
+        else:
+            g["child_cd"] = t + 6
+            text, kind = "今回は授かれなかった。", "info"
+    else:  # adopt
+        if random.random() < adopt_p(g):
+            g["money"] -= ADOPT_COST * gdp
+            sx, kage = random.choice("MF"), random.randint(0, 6)
+            full = new_kid(g, sx, t - 12 * kage - random.randint(0, 11), True)
+            g["happy"] = clamp(g["happy"] + 7); g["rel"] = clamp(g["rel"] + 4)
+            text, kind = f"{kage}歳の{full}（{'男' if sx == 'M' else '女'}の子）を養子に迎えた。", "good"
+        else:
+            g["adopt_cd"] = t + 12
+            g["happy"] = clamp(g["happy"] - 3)
+            text, kind = "養子縁組は成立しなかった。", "bad"
+    log(g, a, text, kind)
+    return text, kind
+
+def surprise_decision(g):
+    """想定外の妊娠が分かったときの決断"""
+    sp, a, gdp = g["spouse"] or g["partner"], g["age"], COUNTRIES[g["ci"]]["gdp"]
+    cost = BIRTH_COST * gdp
+    body = (f"{sp['name']}さんとの間に、思いがけず新しい命を授かったことが分かりました。"
+            f"（出産・準備の費用 約{fmt_yen(cost)}／貯金 約{fmt_yen(max(0, g['money']))}）")
+    if g["married"]:
+        opts = [dict(key="joy", label="💖 驚きつつも、喜んで迎える", desc="幸福と人間関係が上がる。費用は予定外の出費になる。"),
+                dict(key="prep", label="🧭 家計と暮らしを見直して準備する", desc="出産の費用を約3割おさえられ、健康が少し上がる。幸福の上がり方は控えめ。")]
+    else:
+        pm = clamp(.45 + g["partner"]["aff"] / 200, .3, .9)
+        opts = [dict(key="marry", label="💍 結婚を決める", desc=f"プロポーズが受け入れられる見込み 約{pm * 100:.0f}%（親密度で決まる）。成功すると結婚して迎える。断られても交際のまま迎えるが、親密度が下がる。"),
+                dict(key="together", label="🤝 結婚はせず、二人で育てる", desc="交際を続けながら迎える。気持ちの整理がつかず、親密度が少し下がることがある。")]
+    return dict(id="surprise", title=f"{a}歳：想定外の知らせ", tag="🍼 思いがけない命", body=body, options=opts)
+
+def unplanned_check(g):
+    """パートナーがいると、毎年一定の確率で想定外の妊娠が分かる（年齢で下がる）"""
+    sp = g["spouse"] or g["partner"]
+    if not sp or g["age"] < 18 or g["due"] or len(g["kids"]) >= MAX_KIDS or g["child_cd"] > now_t(g) or fert_age(g) > 45:
+        return
+    if random.random() < (.05 if g["married"] else .04) * child_p(g) / .55:
+        g["pending"] = surprise_decision(g)
+
+def family_year(g):
+    """毎年の子ども・ペットの出来事。(幸福, 健康, 人間関係)の増減を返す"""
+    a, t, c = g["age"], now_t(g), COUNTRIES[g["ci"]]
+    dp = dh = dr = 0.0
+    bp = br = 0.0
+    live = []
+    for k in g["kids"]:
+        ka = (t - k["birth_t"]) // 12
+        if ka < 18:
+            g["money"] -= KID_COST * c["gdp"]
+            if random.random() < base_q(c, ka) * .7:
+                dp -= 14; dr -= 4; dh -= 5
+                log(g, a, f"{k['name']}（{ka}歳）が病気で亡くなった。深い悲しみに包まれた。", "bad")
+                continue
+            ev = random.random()
+            if ev < .06:
+                dh -= 1.5; g["money"] -= .02 * c["gdp"]
+                log(g, a, f"{k['name']}が体調を崩し、看病に追われた。", "bad")
+            elif ev < .12:
+                dp += 3
+                log(g, a, f"{k['name']}が頑張りを認められ、誇らしい気持ちになった。", "good")
+            bp += .8; br += .3
+            if ka < 6:
+                dh -= .3
+        elif ka == 20 and not k.get("left"):
+            k["left"] = True; dr -= 1; dp -= 1
+            log(g, a, f"{k['name']}が独立して家を出た。")
+        if 24 <= ka <= 38 and k.get("gk", 0) < 3 and random.random() < .07:
+            k["gk"] = k.get("gk", 0) + 1
+            gn = make_name(g["group"], random.choice("MF"))[2]
+            g["grand"].append(gn)
+            dp += 6; dr += 3
+            log(g, a, f"{k['name']}に子どもが生まれ、孫の{gn}を抱いた。", "good")
+        live.append(k)
+    g["kids"] = live
+    pp = ph = pr = 0.0
+    keep = []
+    for p in g["pets"]:
+        P, pa = PETS[p["sp"]], (t - p["born_t"]) // 12
+        if pa >= p["life"]:
+            dp -= 6; dr -= 1
+            log(g, a, f"{P['label']}の「{p['name']}」が{pa}歳で天国へ旅立った。", "bad")
+            continue
+        pp += P["p"]; ph += P["h"]; pr += P["r"]
+        if a >= 18:
+            g["money"] -= P["upkeep"] * c["gdp"]
+        if random.random() < .04:
+            g["money"] -= .04 * c["gdp"]; dp -= 2
+            log(g, a, f"「{p['name']}」が病気になり、動物病院に通った。", "bad")
+        keep.append(p)
+    g["pets"] = keep
+    return dp + min(3, bp) + min(3, pp), dh + min(1.2, ph), dr + min(1.5, br) + min(1.0, pr)
+
+def family_view(g):
+    t, members = now_t(g), []
+    members.append(dict(role="父・母", name=f"{g['parents'][0]} ／ {g['parents'][1]}", note=""))
+    sp = g["spouse"] or g["partner"]
+    if sp:
+        role = ("夫" if sp["sex"] == "M" else "妻") if g["spouse"] else "交際相手"
+        note = f"{g['age'] + sp['dage']}歳" + (f"・親密度{round(g['partner']['aff'])}" if g["partner"] else "")
+        members.append(dict(role=role, name=sp["name"], note=note))
+    for k in g["kids"]:
+        ka = (t - k["birth_t"]) // 12
+        members.append(dict(role=("息子" if k["sex"] == "M" else "娘") + ("（養子）" if k["adopted"] else ""), name=k["name"],
+                            note=f"{ka}歳" + ("・独立" if k.get("left") else "")))
+    if g["due"]:
+        members.append(dict(role="お腹の子", name="—", note=f"あと{max(0, g['due'] - t)}か月で誕生"))
+    if g["grand"]:
+        members.append(dict(role=f"孫（{len(g['grand'])}人）", name="、".join(g["grand"][-3:]), note=""))
+    for p in g["pets"]:
+        members.append(dict(role=PETS[p["sp"]]["label"], name=p["name"], note=f"{(t - p['born_t']) // 12}歳"))
+    return dict(members=members, actions=family_actions(g))
+
+def public(g):
+    c = COUNTRIES[g["ci"]]
+    a = g["death"]["age"] if g["death"] else g["age"]
+    others = []
+    for o in g["others"]:
+        oc = COUNTRIES[o["ci"]]
+        dead = (o["death"] <= a) or (not g["alive"])
+        others.append(dict(
+            who=f"{o['name']}｜{oc['flag']} {oc['name']}・{'男' if o['sex'] == 'M' else '女'}・{TIER[o['tier']]}",
+            dead=o["death"] <= a, longer=(not g["alive"]) and o["death"] > a,
+            text=(f"☠ {o['death']}歳で死去（{o['cause']}）" if dead else "生存中")))
+    s = dict(id=g["id"], name=g["name"], family=family_view(g) if g["age"] >= 8 else None, alive=g["alive"], age=g["age"], month=g["month"], cal=cal_text(g), flag=c["flag"], country=c["name"],
+             sex="男性" if g["sex"] == "M" else "女性", tier=TIER[g["tier"]], area="都市" if g["urban"] else "農村",
+             born_text=g["born_text"], stats=dict(health=round(g["health"]), happy=round(g["happy"]),
+                                                   know=round(g["know"]), rel=round(g["rel"])),
+             money=round(total_assets(g) * YEN_PER_USD),
+             wealth=dict(save=round(g["money"] * YEN_PER_USD), short=round(g["short"] * YEN_PER_USD), long=round(long_total(g) * YEN_PER_USD)), income=round(g["income"] * YEN_PER_USD), edu="大学院修了" if g["grad"] else EDU[g["edu"]], status=status_text(g),
+             love=(f"あり（{g['spouse']['name']}）" if g["married"] else (f"交際中：{g['partner']['name']}（親密度{round(g['partner']['aff'])}）" if g["partner"] else "なし")),
+             married=g["married"], children=len(g["kids"]), pending=g["pending"],
+             spend=spend_options(g) if g["age"] >= 15 else [], focus=g["focus"], focus_label=FOCUS_LABEL[g["focus"]] if g["focus_age"] >= 0 else None,
+             log=g["log"][-80:][::-1], others=others)
+    if not g["alive"]:
+        s["summary"] = dict(age=g["death"]["age"], month=g["death"]["month"], cause=g["death"]["cause"], e0=c["e0"],
+                            diff=round(g["death"]["age"] - c["e0"], 1))
+    return s
+
+# ───────────────────────── APIの処理本体（HTTPサーバ・ブラウザ内実行で共通） ─────────────────────────
+def handle_api(path, req):
+    """(HTTPステータス, 応答dict) を返す"""
+    if path == "/api/born":
+        if len(GAMES) > 500:
+            GAMES.pop(next(iter(GAMES)))
+        g = new_game()
+        GAMES[g["id"]] = g
+        return 200, public(g)
+    if path not in ("/api/act", "/api/family", "/api/spend"):
+        return 404, {}
+    g = GAMES.get(req.get("id"))
+    if not g:
+        return 404, {"error": "unknown game"}
+    if path == "/api/act":
+        if g["alive"]:
+            if g["pending"]:
+                ch = req.get("choice")
+                if g["pending"]["id"] == "invest" and ch == "custom":
+                    al = req.get("alloc") or {}
+                    try:
+                        v = [int(al["save"]), int(al["short"]), int(al["long"])]
+                    except (KeyError, TypeError, ValueError):
+                        v = None
+                    if v and min(v) >= 0 and sum(v) == 100:
+                        g["_alloc"] = tuple(v)
+                        resolve(g, "custom")
+                elif ch in [o["key"] for o in g["pending"]["options"] if o.get("ok", True)]:
+                    resolve(g, ch)
+            else:
+                f = req.get("focus")
+                if f in FOCUS_LABEL and g["focus_age"] >= 0:
+                    g["focus"] = f
+                tick(g, g["focus"])
+        return 200, public(g)
+    msg = None
+    if g["alive"] and not g["pending"]:
+        text, kind = (do_family if path == "/api/family" else do_spend)(g, req.get("key"))
+        msg = dict(text=text, kind=kind)
+    res = public(g)
+    res["msg"] = msg
+    return 200, res
+
+def handle_json(path, body):
+    """ブラウザ内（Pyodide）から呼ぶ入口：JSON文字列 → JSON文字列"""
+    try:
+        req = json.loads(body or "{}")
+    except ValueError:
+        req = {}
+    return json.dumps(handle_api(path, req)[1], ensure_ascii=False)
+
+</script>
+<script>
+const $=id=>document.getElementById(id);
+let HANDLE=null;
+const READY=(async()=>{
+ try{
+  const py=await loadPyodide();
+  py.runPython(document.getElementById('game-py').textContent);
+  HANDLE=py.globals.get('handle_json');
+  const b=$('startbtn');b.disabled=false;b.textContent='生まれる';$('loading').classList.add('hide');
+ }catch(e){$('loading').textContent='読み込みに失敗しました。通信環境を確認して、ページを再読み込みしてください。';throw e;}
+})();
+function yen(n){const a=Math.abs(n),sg=n<0?'-':'';
+ if(a>=1e8)return sg+(a/1e8).toFixed(1)+'億円';
+ if(a>=1e4)return sg+Math.round(a/1e4).toLocaleString()+'万円';
+ return sg+Math.round(a).toLocaleString()+'円';}
+const esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+let S=null,curFocus=null,speed=1,busy=false,allocKey=null,AV={save:100,short:0,long:0};
+const FOCUS=[['study','📚 学ぶ'],['body','💪 体を鍛える'],['social','👥 人と過ごす'],['work','💼 働く・稼ぐ'],['rest','🌿 のんびり']];
+const FL=Object.fromEntries(FOCUS);
+const SPEEDS=[[0,'⏸ 停止'],[1,'▶ 1倍'],[2,'⏩ 2倍'],[4,'⏩ 4倍'],[8,'⏩ 8倍'],[16,'🚀 16倍'],[32,'🚀 32倍']];
+async function api(p,b){await READY;return JSON.parse(HANDLE(p,JSON.stringify(b||{})));}
+async function born(){curFocus=null;allocKey=null;S=await api('/api/born');show();window.scrollTo(0,0);}
+async function tickOnce(){
+ if(busy||!S||!S.alive||S.pending)return;
+ busy=true;const id=S.id;
+ try{const r=await api('/api/act',{id,focus:curFocus});if(S.id===id&&!r.error){S=r;show();}}finally{busy=false;}
+}
+let last=0;
+async function loop(){
+ if(speed>0&&S&&S.alive&&!S.pending&&!busy&&performance.now()-last>=900/speed){last=performance.now();await tickOnce();}
+ setTimeout(loop,30);
+}
+function setSpeed(v){speed=v;show();}
+async function decide(k){if(busy)return;busy=true;try{S=await api('/api/act',{id:S.id,choice:k});show();}finally{busy=false;}}
+const SEL={sp:null,fm:null};
+function panel(kind,items,gridId,det){
+ const g=$(gridId);
+ if(g.dataset.gid!==S.id){g.dataset.gid=S.id;SEL[kind]=null;
+  $(kind==='sp'?'spmsg':'fmmsg').textContent=kind==='sp'?'ボタンを押すと、すぐ使います。':'';
+  g.innerHTML=items.map(o=>`<button data-k="${o.key}" id="${kind}b_${o.key}"></button>`).join('');
+  if(kind==='sp')$('spinfo').innerHTML=items.map(o=>`<li><b>${esc(o.short||o.label)}</b>　${esc(o.desc)}</li>`).join('')+'<li class="sub">※ 効果は目安です。年齢が上がるほど伸びにくく、毎回ばらつきます。</li>';}
+ items.forEach(o=>{const b=$(kind+'b_'+o.key);
+  b.innerHTML=`${esc(o.short||o.label)}<small>${o.cost?yen(o.cost):'—'}</small>`;b.title=o.desc;
+  b.classList.toggle('off',!o.ok);b.classList.toggle('sel',!!det&&SEL[kind]===o.key);});
+ if(!det)return;
+ const o=items.find(x=>x.key===SEL[kind]);
+ $(kind+'det').classList.toggle('hide',!o);
+ if(o){$(kind+'dt').textContent=o.label;$(kind+'dd').textContent=o.desc;$(kind+'dw').textContent=o.ok?'':'🚫 '+o.why;
+  const r=$(kind+'run');r.disabled=!o.ok;r.textContent=o.cost?`💴 ${yen(o.cost)} で実行`:(o.key==='pet'||o.key==='invest'?'開く':'実行');}
+}
+async function runAction(kind,path,msgId,key){
+ if(!key||!S||!S.alive)return;
+ while(busy)await new Promise(r=>setTimeout(r,10));
+ if(S.pending)return;
+ busy=true;
+ try{const r=await api(path,{id:S.id,key});
+  if(S&&r.id===S.id&&!r.error){S=r;if(key==='pet'||key==='invest')SEL[kind]=null;show();const m=$(msgId);m.textContent=r.msg?r.msg.text:'';m.className='sub '+(r.msg&&r.msg.kind!=='info'?r.msg.kind:'');}
+ }finally{busy=false;}
+}
+function bindPanel(kind,gridId,path,msgId,oneTap){
+ $(gridId).addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b||!S)return;const k=b.dataset.k;
+  if(oneTap){const list=kind==='sp'?S.spend:(S.family?S.family.actions:[]),o=list.find(x=>x.key===k);if(!o)return;
+   if(!o.ok){const m=$(msgId);m.textContent=o.why;m.className='sub bad';return;}
+   runAction(kind,path,msgId,k);return;}
+  SEL[kind]=SEL[kind]===k?null:k;show();});
+ if(!oneTap)$(kind+'run').addEventListener('click',()=>runAction(kind,path,msgId,SEL[kind]));
+}
+function setAlloc(k,v){
+ v=Math.round(v/5)*5;const o=['save','short','long'].filter(x=>x!==k),rem=100-v,s=AV[o[0]]+AV[o[1]];
+ let o1=s===0?Math.round(rem/2/5)*5:Math.round(rem*AV[o[0]]/s/5)*5;o1=Math.min(rem,Math.max(0,o1));
+ AV[k]=v;AV[o[0]]=o1;AV[o[1]]=rem-o1;
+}
+function renderAlloc(d){
+ const a=d.alloc;AV={...a.cur};
+ const rows=[['save','🏦 貯金'],['short','⚡ 短期投資'],['long','🌱 長期投資']];
+ $('mopts').innerHTML=`<div>${rows.map(([k,l])=>`<div class="arow"><div class="ahd"><b>${l}</b><span id="av_${k}"></span></div><input type="range" min="0" max="100" step="5" data-k="${k}" id="ar_${k}"><div class="sub">${esc(a.info[k])}</div></div>`).join('')}
+ <div class="sub" style="margin:8px 0 4px">おすすめの配分（押すとスライダーに反映）：</div><div class="chips">${d.options.map(o=>`<button class="chip" data-s="${o.split.join(',')}">${esc(o.label)}</button>`).join('')}</div>
+ <button class="p" style="margin-top:14px" id="aok">この配分で決める</button></div>`;
+ const upd=()=>['save','short','long'].forEach(k=>{$('ar_'+k).value=AV[k];$('av_'+k).textContent=`${AV[k]}%（約${yen(a.base*AV[k]/100)}）`;});
+ document.querySelectorAll('#mopts input[type=range]').forEach(r=>r.addEventListener('input',()=>{setAlloc(r.dataset.k,+r.value);upd();}));
+ document.querySelectorAll('#mopts .chip').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.s.split(',').map(Number);AV={save:v[0],short:v[1],long:v[2]};upd();}));
+ $('aok').addEventListener('click',async()=>{if(busy)return;busy=true;try{S=await api('/api/act',{id:S.id,choice:'custom',alloc:AV});show();}finally{busy=false;}});
+ upd();
+}
+function show(){
+ if(curFocus===null&&S.focus_label)curFocus=S.focus;
+ $('title').classList.add('hide');$('game').classList.remove('hide');
+ $('pname').textContent=S.name;$('age').textContent=S.age;$('mon').textContent=S.month+'か月';$('cal').textContent='🗓 '+S.cal;$('flag').textContent=S.flag;
+ $('who').textContent=`${S.country}・${S.sex}・${S.tier}・${S.area}`;$('born').textContent=S.born_text;
+ const N={health:'健康',happy:'幸福',know:'知識',rel:'人間関係'};
+ $('stats').innerHTML=Object.entries(N).map(([k,n])=>`<div class="row"><b>${n}</b><div class="bar"><i style="width:${S.stats[k]}%"></i></div><span>${S.stats[k]}</span></div>`).join('');
+ $('kv').innerHTML=[['状況',S.status],['学歴',S.edu],['年収',yen(S.income)],['資産',yen(S.money)],...(curFocus?[['今年の重点',FL[curFocus]]]:[]),
+  ['配偶者・交際',S.love],['子ども',S.children+'人']].map(([a,b])=>`<div><span>${a}</span><br>${esc(b)}</div>`).join('');
+ const d=S.pending;
+  $('focusbox').classList.toggle('hide',!(S.alive&&!d));
+ $('death').classList.toggle('hide',S.alive);
+ const open=S.alive&&!!d,m=$('modal'),was=!m.classList.contains('hide');
+ m.classList.toggle('hide',!open);document.body.style.overflow=open?'hidden':'';
+ if(open){$('mtag').textContent=d.tag||'⏸ 時間が止まりました｜人生の分かれ道';$('mt').textContent=d.title;$('mb').textContent=d.body;
+  $('mctx').textContent=`${S.age}歳・${S.status}｜家計 ${S.tier}｜健康${S.stats.health} 幸福${S.stats.happy} 知識${S.stats.know} 人間関係${S.stats.rel}`;
+  if(d.alloc){const k=S.id+':'+S.age+':'+S.month;if(allocKey!==k){allocKey=k;renderAlloc(d);}}else $('mopts').innerHTML=d.options.map(o=>`<button class="opt" onclick="decide('${o.key}')" ${o.ok===false?'disabled':''}><b>${esc(o.label)}</b><span>${esc(o.desc)}</span>${o.ok===false?`<span class="why">🚫 ${esc(o.why)}</span>`:''}</button>`).join('');
+  if(!was&&navigator.vibrate)navigator.vibrate(120);
+  m.querySelector('.sheet').scrollTop=0;window.scrollTo(0,0);}
+ $('focuswrap').classList.toggle('hide',!(S.age>=6&&curFocus));
+ document.querySelectorAll('#focus button').forEach(b=>b.classList.toggle('on',b.dataset.k===curFocus));
+ const sp=S.alive&&S.spend&&S.spend.length>0;
+ $('spendcard').classList.toggle('hide',!sp);
+ if(sp){
+  $('spmoney').textContent='所持資産 '+yen(S.money);
+  $('spwealth').textContent=`内訳：貯金 ${yen(S.wealth.save)}｜短期 ${yen(S.wealth.short)}｜長期 ${yen(S.wealth.long)}`+(S.wealth.long>0?'（長期はロック中）':'');
+  panel('sp',S.spend,'splist',false);
+ }
+ const fm=S.alive&&S.family?S.family:null;
+ $('fmcard').classList.toggle('hide',!fm);
+ if(fm){
+  $('fmlist').innerHTML=fm.members.map(m=>`<li><em>${esc(m.role)}</em>${esc(m.name)}${m.note?` <span class="sub">${esc(m.note)}</span>`:''}</li>`).join('');
+  panel('fm',fm.actions,'fmact',true);
+ }
+ document.querySelectorAll('#speed button[data-v]').forEach(b=>b.classList.toggle('on',+b.dataset.v===speed));
+ if(!S.alive){const m=S.summary;$('sum').innerHTML=`<p><b>${m.age}歳${m.month}か月</b>で死去（${esc(m.cause)}）<br><span class="sub">${esc(S.country)}の平均寿命 約${m.e0}歳 に対して ${m.diff>=0?'+':''}${m.diff}年</span></p>`;}
+ $('others').innerHTML=S.others.map(o=>`<li>${esc(o.who)}<br><span class="${o.dead?'bad':'good'}">${esc(o.text)}</span>${o.longer?' <span class="sub">（あなたより長生き）</span>':''}</li>`).join('');
+ $('log').innerHTML=S.log.map(l=>`<li><em>${l.age}歳${l.month}か月</em><span class="${l.kind==='info'?'':l.kind}">${esc(l.text)}</span></li>`).join('');
+}
+$('speed').innerHTML=SPEEDS.map(([v,l])=>`<button data-v="${v}">${l}</button>`).join('')+`<button id="stepbtn">⏭ 1か月だけ</button>`;
+$('speed').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.id==='stepbtn'){speed=0;show();tickOnce();}else setSpeed(+b.dataset.v);});
+$('focus').innerHTML=FOCUS.map(([k,l])=>`<button data-k="${k}">${l}</button>`).join('');
+$('focus').addEventListener('click',e=>{const b=e.target.closest('button');if(b){curFocus=b.dataset.k;show();}});
+bindPanel('sp','splist','/api/spend','spmsg',true);
+bindPanel('fm','fmact','/api/family','fmmsg',false);
+$('spinfobtn').addEventListener('click',()=>$('spinfo').classList.toggle('hide'));
+loop();
+</script></body></html>
